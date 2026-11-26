@@ -11,7 +11,7 @@ use crate::jsontypes::{RawSection, RawSectionOffset, RawSourceMap};
 use crate::types::{DecodedMap, SourceMap, SourceMapIndex};
 use crate::vlq::Vlq;
 
-// mod scopes;
+mod scope;
 
 pub trait Encodable {
     fn as_raw_sourcemap(&self) -> RawSourceMap;
@@ -102,7 +102,7 @@ fn serialize_range_mappings(sm: &SourceMap) -> Option<String> {
 }
 
 fn encode_vlq_diff(out: &mut String, x: u32, y: u32) {
-    let vlq = Vlq::from_signed((i64::from(x) - i64::from(y)) as i32);
+    let vlq = Vlq::from((i64::from(x) - i64::from(y)) as i32);
     let _ = write!(out, "{vlq}");
 }
 
@@ -164,6 +164,17 @@ impl Encodable for SourceMap {
                 }
             })
             .collect();
+
+        let scopes = if self.scopes.is_empty() {
+            None
+        } else {
+            Some(
+                (0..self.sources.len())
+                    .map(|idx| self.scopes.get(&idx).map(scope::encode_scopes))
+                    .collect(),
+            )
+        };
+
         RawSourceMap {
             version: Some(3),
             file: self.get_file().map(|x| Value::String(x.to_string())),
@@ -179,7 +190,7 @@ impl Encodable for SourceMap {
             } else {
                 Some(self.ignore_list.iter().cloned().collect())
             },
-            scopes: None,
+            scopes,
             x_facebook_offsets: None,
             x_metro_module_paths: None,
             x_facebook_sources: None,

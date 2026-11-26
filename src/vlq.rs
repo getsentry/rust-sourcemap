@@ -49,17 +49,6 @@ impl Vlq {
         }
     }
 
-    /// Constructs a `Self` from a signed 32-bit number.
-    pub fn from_signed(value: i32) -> Self {
-        if value == i32::MIN {
-            Self(1)
-        } else if value < 0 {
-            Self((((-value) << 1) + 1) as u32)
-        } else {
-            Self((value << 1) as u32)
-        }
-    }
-
     /// Decodes one `Self` from the front of a string slice,
     /// returning the decoded VLQ and the rest of the string
     /// slice if successful.
@@ -122,6 +111,24 @@ impl fmt::Display for Vlq {
         }
 
         Ok(())
+    }
+}
+
+impl From<u32> for Vlq {
+    fn from(value: u32) -> Self {
+        Self(value)
+    }
+}
+
+impl From<i32> for Vlq {
+    fn from(value: i32) -> Self {
+        if value == i32::MIN {
+            Self(1)
+        } else if value < 0 {
+            Self((((-value) << 1) + 1) as u32)
+        } else {
+            Self((value << 1) as u32)
+        }
     }
 }
 
@@ -195,7 +202,7 @@ mod tests {
     fn generate_vlq_segment_signed(nums: &[i32]) -> String {
         let mut rv = String::new();
         for &n in nums {
-            write!(&mut rv, "{}", Vlq::from_signed(n)).unwrap();
+            write!(&mut rv, "{}", Vlq::from(n)).unwrap();
         }
 
         rv
