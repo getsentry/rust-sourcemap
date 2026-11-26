@@ -11,6 +11,8 @@ use crate::jsontypes::{RawSection, RawSectionOffset, RawSourceMap};
 use crate::types::{DecodedMap, SourceMap, SourceMapIndex};
 use crate::vlq::Vlq;
 
+// mod scopes;
+
 pub trait Encodable {
     fn as_raw_sourcemap(&self) -> RawSourceMap;
 }
