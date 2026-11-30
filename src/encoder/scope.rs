@@ -8,6 +8,7 @@ use crate::{
 #[derive(Debug)]
 enum WriteRecord<'a> {
     Start(&'a RawOriginalScope),
+    Variables(&'a str),
     End(u32, u32),
 }
 
@@ -68,15 +69,15 @@ struct EncodeScopeState {
 pub fn encode_scopes(scopes: &OriginalScopes) -> String {
     let OriginalScopes { all_scopes, roots } = scopes;
 
-    // A scope is recursively encoded as `start_record` ~ `children` ~ `end_record`.
-    // We organize this using a stack containing "start" and "end" entries.
+    // A scope is recursively encoded as `start_record` ~ `variables` ~ `children` ~ `end_record`.
+    // We organize this using a stack containing "start", "vars", and "end" entries.
     //
     // Initially the stack contains `start r_1`, … , `start r_n` for the root scopes r_1, … ,r_n,
     // with `start r_1` on top.
     //
     // When we pop `start s` we write the start record for s to the output string, then we push
-    // `end s`, and finally we push `start c` for all children c of s in reverse order. So a stack
-    // `start s, [rest]` gets replaced by `start c_1, …, start c_n, end s, [rest]` where c_i are the
+    // `end s`, then we push `start c` for all children c of s in reverse order, and finally we push `vars v`. So a stack
+    // `start s, [rest]` gets replaced by `vars v, start c_1, …, start c_n, end s, [rest]` where c_i are the
     // children of s.
     //
     // When we pop `end s` we simply write the end record for s to the output string.
@@ -104,6 +105,13 @@ pub fn encode_scopes(scopes: &OriginalScopes) -> String {
                 for idx in scope.children.iter().rev() {
                     in_progress.push(WriteRecord::Start(&all_scopes[*idx]));
                 }
+
+                if let Some(vars) = scope.variables.as_ref() {
+                    in_progress.push(WriteRecord::Variables(&vars));
+                }
+            }
+            WriteRecord::Variables(vars) => {
+                encode_scope_variables(vars, &mut out);
             }
             WriteRecord::End(end_line, end_col) => {
                 encode_scope_end(end_line, end_col, &mut state, &mut out);
@@ -128,13 +136,14 @@ fn encode_scope_start(scope: &RawOriginalScope, state: &mut EncodeScopeState, ou
     let RawOriginalScope {
         start_line,
         start_col,
-        end_line: _,
-        end_col: _,
         name_id,
         kind_id,
         is_stack_frame,
+        end_line: _,
+        end_col: _,
         children: _,
         parent: _,
+        variables: _,
     } = scope;
 
     let name_id = (*name_id != u32::MAX).then_some(*name_id);
@@ -176,6 +185,14 @@ fn encode_scope_start(scope: &RawOriginalScope, state: &mut EncodeScopeState, ou
     }
 }
 
+/// Encodes one scope variable record of the form `V <variables>`.
+///
+/// `<variables>` here is the unparsed string from the original sourcemap.
+fn encode_scope_variables(vars: &str, out: &mut String) {
+    let _ = write!(out, "V{vars}");
+}
+
+/// Encodes one scope end record of the form `C <line> <column>`.
 fn encode_scope_end(end_line: u32, end_col: u32, state: &mut EncodeScopeState, out: &mut String) {
     let (line_incr, col_incr) = state.position.set(end_line, end_col);
 

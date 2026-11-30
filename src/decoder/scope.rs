@@ -92,6 +92,7 @@ fn decode_scope_start(item: &str, state: &mut DecodeScopeState) -> Result<RawOri
         is_stack_frame,
         parent: None,
         children: Vec::new(),
+        variables: None,
     })
 }
 
@@ -117,8 +118,7 @@ fn decode_scope_end(item: &str, state: &mut DecodeScopeState) -> Result<(u32, u3
 /// The textual format is a comma-separated list of records. Each record
 /// must start with `B`, in which case it starts a scope, or `C`, in which
 /// case it ends a previously started scope, or `D`, in which case it
-/// contains variable information for the current scope. Variables aren't
-/// currently handled.
+/// contains variable information for the current scope.
 ///
 /// Scope trees are encoded by simply nesting `B` and `C` records appropriately.
 ///
@@ -126,6 +126,9 @@ fn decode_scope_end(item: &str, state: &mut DecodeScopeState) -> Result<(u32, u3
 /// field. Each scope's `children` list contains the indices of its children
 /// (which precede it) in `all_scopes`. Furthermore, the `roots` field contains
 /// the indices of the elements of `all_scopes` which are root scopes.
+///
+/// Variable records are not parsed, but are added to their scope so they
+/// survive roundtrips.
 pub fn decode_scopes(items: &str) -> Result<OriginalScopes> {
     if items.is_empty() {
         return Ok(Default::default());
@@ -175,10 +178,23 @@ pub fn decode_scopes(items: &str) -> Result<OriginalScopes> {
                     out.roots.push(current_idx);
                 }
             }
-            Some(("D", _vars)) => {
-                // variables would be handled here
+            Some(("D", vars)) => {
+                // If there's no scope in progress, this variable record is invalid.
+                let mut current = match in_progress.pop() {
+                    Some(current) => current,
+                    None => return Err(Error::InvalidScopes),
+                };
+
+                current.variables = Some(vars.to_owned().into());
             }
-            _ => return Err(Error::InvalidScopes),
+            Some(("V", _vendor)) => {
+                // Vendor-defined records. We currently do not handle these.
+            }
+            Some((_, _invalid)) => {
+                // Invalid items. We silently skip these.
+            }
+            // Empty segments are not allowed by the grammar.
+            None => return Err(Error::InvalidScopes),
         }
     }
 
