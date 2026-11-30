@@ -107,7 +107,7 @@ pub fn encode_scopes(scopes: &OriginalScopes) -> String {
                 }
 
                 if let Some(vars) = scope.variables.as_ref() {
-                    in_progress.push(WriteRecord::Variables(&vars));
+                    in_progress.push(WriteRecord::Variables(vars));
                 }
             }
             WriteRecord::Variables(vars) => {
