@@ -135,4 +135,16 @@ fn test_wasm_sourcemap() {
         ],
     }
     "#);
+
+    let mut out = Vec::new();
+
+    map.to_writer(&mut out).unwrap();
+
+    let map_in = serde_json::from_slice::<serde_json::Value>(input).unwrap();
+    let scopes_in = map_in.get("scopes").unwrap();
+
+    let map_out = serde_json::from_slice::<serde_json::Value>(&out).unwrap();
+    let scopes_out = map_out.get("scopes").unwrap();
+
+    assert_eq!(scopes_in, scopes_out);
 }
