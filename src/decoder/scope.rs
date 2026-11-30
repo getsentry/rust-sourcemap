@@ -142,24 +142,25 @@ pub fn decode_scopes(items: &str) -> Result<OriginalScopes> {
     for item in items.split(',') {
         match item.split_at_checked(1) {
             Some(("B", start)) => {
-                let mut scope = decode_scope_start(start, &mut state)?;
-                let next_idx = out.all_scopes.len();
+                let mut current = decode_scope_start(start, &mut state)?;
+                // The index of the current scope in the output list.
+                let current_idx = out.all_scopes.len();
 
                 // The scope on top of the stack is this scope's parent.
                 // If there is none, this scope is a root.
                 match in_progress.last() {
                     Some(&parent_idx) => {
                         let parent: &mut RawOriginalScope = &mut out.all_scopes[parent_idx];
-                        parent.children.push(next_idx);
-                        scope.parent = Some(parent_idx);
+                        parent.children.push(current_idx);
+                        current.parent = Some(parent_idx);
                     }
                     None => {
-                        out.roots.push(next_idx);
+                        out.roots.push(current_idx);
                     }
                 }
 
-                out.all_scopes.push(scope);
-                in_progress.push(next_idx);
+                out.all_scopes.push(current);
+                in_progress.push(current_idx);
             }
             Some(("C", end)) => {
                 // If there's no scope in progress, we have unbalanced start and end records.
