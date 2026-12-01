@@ -42,7 +42,7 @@ struct DecodeScopeState {
     kind_idx: IndexAccumulator,
 }
 
-/// Scope start entries are of the form
+/// Scope start records are of the form
 /// `B <flags> <line> <column> <name_or_kind>? <kind>?`.
 ///
 /// This function assumes that the leading `B` has already been stripped, only the
@@ -95,7 +95,7 @@ fn decode_scope_start(item: &str, state: &mut DecodeScopeState) -> Result<RawOri
     })
 }
 
-/// Scope start entries are of the form `C <line> <column>`.
+/// Scope end records are of the form `C <line> <column>`.
 ///
 /// This function assumes that the leading `C` has already been stripped, only the
 /// numbers remain. `<line>` and `<column>` are relative offsets used to advance
