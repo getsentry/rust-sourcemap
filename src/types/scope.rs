@@ -1,3 +1,4 @@
+use std::fmt;
 use std::sync::Arc;
 
 use crate::SourceMap;
@@ -17,7 +18,7 @@ pub(crate) struct RawOriginalScope {
 }
 
 /// A lexical scope in an original source file.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct OriginalScope<'a> {
     sm: &'a SourceMap,
     scopes: &'a [RawOriginalScope],
@@ -77,6 +78,21 @@ impl<'a> OriginalScope<'a> {
             scopes: self.scopes,
             raw,
         })
+    }
+}
+
+impl fmt::Debug for OriginalScope<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OriginalScope")
+            .field("start_line", &self.raw.start_line)
+            .field("start_col", &self.raw.start_col)
+            .field("end_line", &self.raw.end_line)
+            .field("end_col", &self.raw.end_col)
+            .field("name", &self.get_name())
+            .field("kind", &self.get_kind())
+            .field("is_stack_frame", &self.raw.is_stack_frame)
+            .field("children", &self.children().collect::<Vec<_>>())
+            .finish()
     }
 }
 

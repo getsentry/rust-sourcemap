@@ -43,5 +43,6 @@ name = "split_ram_bundle"
 required-features = ["ram_bundle"]
 
 [dev-dependencies]
+insta = "1.49.0"
 magic_string = "0.3.4"
 proptest = "1.2.0"
