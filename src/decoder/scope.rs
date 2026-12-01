@@ -122,9 +122,9 @@ fn decode_scope_end(item: &str, state: &mut DecodeScopeState) -> Result<(u32, u3
 ///
 /// Scope trees are encoded by simply nesting `B` and `C` records appropriately.
 ///
-/// The returned struct contains the parsed scopes in post-order in the `all_scopes`
+/// The returned struct contains the parsed scopes in pre-order in the `all_scopes`
 /// field. Each scope's `children` list contains the indices of its children
-/// (which precede it) in `all_scopes`. Furthermore, the `roots` field contains
+/// (which follow it) in `all_scopes`. Furthermore, the `roots` field contains
 /// the indices of the elements of `all_scopes` which are root scopes.
 ///
 /// Variable records are not parsed, but are added to their scope so they
@@ -142,46 +142,41 @@ pub fn decode_scopes(items: &str) -> Result<OriginalScopes> {
     for item in items.split(',') {
         match item.split_at_checked(1) {
             Some(("B", start)) => {
-                in_progress.push(decode_scope_start(start, &mut state)?);
+                let mut current = decode_scope_start(start, &mut state)?;
+                // The index of the current scope in the output list.
+                let current_idx = out.all_scopes.len();
+
+                // The scope on top of the stack is this scope's parent.
+                // If there is none, this scope is a root.
+                match in_progress.last() {
+                    Some(&parent_idx) => {
+                        let parent: &mut RawOriginalScope = &mut out.all_scopes[parent_idx];
+                        parent.children.push(current_idx);
+                        current.parent = Some(parent_idx);
+                    }
+                    None => {
+                        out.roots.push(current_idx);
+                    }
+                }
+
+                out.all_scopes.push(current);
+                in_progress.push(current_idx);
             }
             Some(("C", end)) => {
                 // If there's no scope in progress, we have unbalanced start and end records.
-                let mut current = match in_progress.pop() {
-                    Some(current) => current,
+                let current = match in_progress.pop() {
+                    Some(current) => &mut out.all_scopes[current],
                     None => return Err(Error::InvalidScopes),
                 };
 
                 let (end_line, end_col) = decode_scope_end(end, &mut state)?;
                 current.end_line = end_line;
                 current.end_col = end_col;
-
-                // The index the current scope will have in the output list.
-                let current_idx = out.all_scopes.len();
-
-                // If there's a scope in progress before the current one,
-                // we add the current one to its children.
-                if let Some(parent) = in_progress.last_mut() {
-                    parent.children.push(current_idx);
-                }
-
-                // We can now go back over the current scope's children (previously
-                // written) and set the parent.
-                for &child_idx in &current.children {
-                    out.all_scopes[child_idx].parent = Some(current_idx);
-                }
-
-                out.all_scopes.push(current);
-
-                // If there's nothing left on the stack, then this was a
-                // root scope.
-                if in_progress.is_empty() {
-                    out.roots.push(current_idx);
-                }
             }
             Some(("D", vars)) => {
                 // If there's no scope in progress, this variable record is invalid.
-                let mut current = match in_progress.pop() {
-                    Some(current) => current,
+                let current = match in_progress.pop() {
+                    Some(current) => &mut out.all_scopes[current],
                     None => return Err(Error::InvalidScopes),
                 };
 
