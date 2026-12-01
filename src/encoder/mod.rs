@@ -165,15 +165,11 @@ impl Encodable for SourceMap {
             })
             .collect();
 
-        let scopes = if self.scopes.is_empty() {
-            None
-        } else {
-            Some(
-                (0..self.sources.len())
-                    .map(|idx| self.scopes.get(&idx).map(scope::encode_scopes))
-                    .collect(),
-            )
-        };
+        let scopes = (!self.scopes.is_empty()).then(|| {
+            (0..self.sources.len())
+                .map(|idx| self.scopes.get(&idx).map(scope::encode_scopes))
+                .collect()
+        });
 
         RawSourceMap {
             version: Some(3),
