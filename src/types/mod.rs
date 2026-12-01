@@ -247,6 +247,7 @@ pub struct SourceMap {
     pub(crate) sources_content: Vec<Option<SourceView>>,
     pub(crate) ignore_list: BTreeSet<u32>,
     pub(crate) scopes: BTreeMap<usize, OriginalScopes>,
+    pub(crate) ranges: Option<GeneratedRanges>,
     pub(crate) debug_id: Option<DebugId>,
 }
 
@@ -374,6 +375,7 @@ impl SourceMap {
                 .collect(),
             ignore_list: BTreeSet::default(),
             scopes: BTreeMap::new(),
+            ranges: None,
             debug_id: None,
         }
     }
@@ -943,6 +945,7 @@ mod tests {
             sources_content: vec![],
             ignore_list: BTreeSet::new(),
             scopes: BTreeMap::new(),
+            ranges: None,
             debug_id: None,
         });
 
@@ -962,6 +965,7 @@ mod tests {
                 sources_content: vec![],
                 ignore_list: BTreeSet::new(),
                 scopes: BTreeMap::new(),
+                ranges: None,
                 debug_id: Some(DEBUG_ID.parse().expect("valid debug id")),
             })
         );

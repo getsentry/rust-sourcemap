@@ -280,6 +280,11 @@ pub fn decode_regular(rsm: RawSourceMap) -> Result<SourceMap> {
         }
     }
 
+    let ranges = match rsm.ranges {
+        Some(ranges) => Some(scope::decode_ranges(&ranges[..])?),
+        None => None,
+    };
+
     let mut sm = SourceMap::new(file, tokens, names, sources, source_content);
     sm.set_source_root(rsm.source_root);
     sm.set_debug_id(rsm.debug_id.into());
@@ -290,6 +295,7 @@ pub fn decode_regular(rsm: RawSourceMap) -> Result<SourceMap> {
     }
 
     sm.scopes = scopes;
+    sm.ranges = ranges;
 
     Ok(sm)
 }
@@ -442,6 +448,7 @@ mod tests {
             mappings: None,
             ignore_list: None,
             scopes: None,
+            ranges: None,
             x_facebook_offsets: None,
             x_metro_module_paths: None,
             x_facebook_sources: None,
@@ -471,6 +478,7 @@ mod tests {
             mappings: None,
             ignore_list: None,
             scopes: None,
+            ranges: None,
             x_facebook_offsets: None,
             x_metro_module_paths: None,
             x_facebook_sources: None,

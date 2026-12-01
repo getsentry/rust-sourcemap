@@ -83,16 +83,24 @@ impl<'a> OriginalScope<'a> {
 
 impl fmt::Debug for OriginalScope<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("OriginalScope")
+        let verbose = f.alternate();
+        let mut debug_struct = f.debug_struct("OriginalScope");
+        debug_struct
             .field("start_line", &self.raw.start_line)
             .field("start_col", &self.raw.start_col)
             .field("end_line", &self.raw.end_line)
             .field("end_col", &self.raw.end_col)
             .field("name", &self.get_name())
             .field("kind", &self.get_kind())
-            .field("is_stack_frame", &self.raw.is_stack_frame)
-            .field("children", &self.children().collect::<Vec<_>>())
-            .finish()
+            .field("is_stack_frame", &self.raw.is_stack_frame);
+
+        if verbose {
+            debug_struct.field("children", &self.children().collect::<Vec<_>>());
+        } else {
+            debug_struct.field("children", &["[...]"]);
+        }
+
+        debug_struct.finish()
     }
 }
 
@@ -117,22 +125,6 @@ impl<'a> Iterator for OriginalScopeIter<'a> {
     }
 }
 
-impl SourceMap {
-    /// Returns an iterator over the root scopes for a source.
-    pub fn scopes_for_source(&self, source_id: u32) -> OriginalScopeIter<'_> {
-        let (scopes, indices) = match self.scopes.get(&(source_id as usize)) {
-            Some(scopes) => (&scopes.all_scopes[..], &scopes.roots[..]),
-            None => (&[][..], &[][..]),
-        };
-
-        OriginalScopeIter {
-            sm: self,
-            scopes,
-            indices,
-        }
-    }
-}
-
 /// A collection of scopes for one source.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct OriginalScopes {
@@ -145,4 +137,252 @@ pub(crate) struct OriginalScopes {
     pub(crate) all_scopes: Vec<RawOriginalScope>,
     /// The list of indices of root scopes in this collection.
     pub(crate) roots: Vec<usize>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct RangeDefinition {
+    pub(crate) source_id: u32,
+    pub(crate) scope_id: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum RangeCallSite {
+    /// The call site is given as a source/line/column triple.
+    Absolute {
+        source_id: u32,
+        line: u32,
+        column: u32,
+    },
+    /// The call site is given in relation to (the start position of) an original scope.
+    Relative {
+        scope: RangeDefinition,
+        offset: CallSiteOffset,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CallSiteOffset {
+    /// A line offset and absolute column.
+    Line { line_offset: u32, column: u32 },
+    /// A column offset.
+    Column { column_offset: u32 },
+}
+
+/// The stack frame type of a [`GeneratedRange`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StackFrameType {
+    /// The range is a JavaScript/WASM function.
+    Original,
+    /// The range is an outlined JavaScript/WASM function,
+    /// i.e. it corresponds to a non-function scope in the
+    /// original code.
+    Hidden,
+    /// The range is not a function.
+    None,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct RawGeneratedRange {
+    pub(crate) start_line: u32,
+    pub(crate) start_col: u32,
+    pub(crate) end_line: u32,
+    pub(crate) end_col: u32,
+    pub(crate) definition: Option<RangeDefinition>,
+    pub(crate) stack_frame_type: StackFrameType,
+    pub(crate) bindings: Option<Arc<str>>,
+    pub(crate) sub_range_bindings: Vec<Arc<str>>,
+    pub(crate) call_site: Option<RangeCallSite>,
+    pub(crate) children: Vec<usize>,
+    pub(crate) parent: Option<usize>,
+}
+
+#[derive(Clone)]
+pub struct GeneratedRange<'a> {
+    sm: &'a SourceMap,
+    ranges: &'a [RawGeneratedRange],
+    raw: &'a RawGeneratedRange,
+}
+
+impl<'a> GeneratedRange<'a> {
+    /// Get the range's (inclusive) start position.
+    pub fn get_start(&self) -> (u32, u32) {
+        (self.raw.start_line, self.raw.start_col)
+    }
+
+    /// Get the range's (exclusive) end position.
+    pub fn get_end(&self) -> (u32, u32) {
+        (self.raw.end_line, self.raw.end_col)
+    }
+
+    /// Returns the type of this range.
+    pub fn get_stack_frame_type(&self) -> StackFrameType {
+        self.raw.stack_frame_type
+    }
+
+    /// Returns this range's call site as `(source_id, line, column)`.
+    ///
+    /// If this exists, that means the range represents an inlined function.
+    pub fn get_call_site(&self) -> Option<(u32, u32, u32)> {
+        match self.raw.call_site? {
+            RangeCallSite::Absolute {
+                source_id,
+                line,
+                column,
+            } => Some((source_id, line, column)),
+            RangeCallSite::Relative { scope, offset } => {
+                let (raw_scope, _) = self.sm.get_rate_definition(scope)?;
+
+                let (line, column) = match offset {
+                    CallSiteOffset::Line {
+                        line_offset,
+                        column,
+                    } => (raw_scope.start_line.saturating_add(line_offset), column),
+                    CallSiteOffset::Column { column_offset } => (
+                        raw_scope.start_line,
+                        raw_scope.start_col.saturating_add(column_offset),
+                    ),
+                };
+
+                Some((scope.source_id, line, column))
+            }
+        }
+    }
+
+    /// Returns this range's definition, if it has one.
+    pub fn get_definition(&self) -> Option<OriginalScope<'a>> {
+        let (raw, scopes) = self.sm.get_rate_definition(self.raw.definition?)?;
+
+        Some(OriginalScope {
+            sm: self.sm,
+            scopes,
+            raw,
+        })
+    }
+
+    /// Returns an iterator over this range's children.
+    pub fn children(&self) -> GeneratedRangeIter<'a> {
+        GeneratedRangeIter {
+            sm: self.sm,
+            ranges: self.ranges,
+            indices: &self.raw.children[..],
+        }
+    }
+
+    /// Returns this scope's parent, or `None` if it is a root scope.
+    pub fn parent(&self) -> Option<Self> {
+        let parent_idx = self.raw.parent?;
+        let raw = self.ranges.get(parent_idx)?;
+
+        Some(Self {
+            sm: self.sm,
+            ranges: self.ranges,
+            raw,
+        })
+    }
+}
+
+impl<'a> fmt::Debug for GeneratedRange<'a> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let verbose = f.alternate();
+        let mut debug_struct = f.debug_struct("GeneratedRange");
+        debug_struct
+            .field("start_line", &self.raw.start_line)
+            .field("start_col", &self.raw.start_col)
+            .field("end_line", &self.raw.end_line)
+            .field("end_col", &self.raw.end_col)
+            .field("stack_frame_type", &self.raw.stack_frame_type)
+            .field("definition", &self.get_definition());
+
+        if let Some((source, line, column)) = self.get_call_site() {
+            debug_struct
+                .field("call_site_source", &self.sm.get_source(source))
+                .field("call_site_line", &line)
+                .field("call_site_column", &column);
+        }
+
+        if verbose {
+            debug_struct.field("children", &self.children().collect::<Vec<_>>());
+        } else {
+            debug_struct.field("children", &["[...]"]);
+        }
+
+        debug_struct.finish()
+    }
+}
+
+pub struct GeneratedRangeIter<'a> {
+    sm: &'a SourceMap,
+    ranges: &'a [RawGeneratedRange],
+    indices: &'a [usize],
+}
+
+impl<'a> Iterator for GeneratedRangeIter<'a> {
+    type Item = GeneratedRange<'a>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        let (next, rest) = self.indices.split_first()?;
+        self.indices = rest;
+        let raw = self.ranges.get(*next)?;
+        Some(GeneratedRange {
+            sm: self.sm,
+            ranges: self.ranges,
+            raw,
+        })
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct GeneratedRanges {
+    /// A forest of ranges.
+    ///
+    /// Ranges without a parent are root ranges.
+    /// A range's parent index as well as its children indices
+    /// are the indices of its parent and children in this list,
+    /// respectively.
+    pub(crate) all_ranges: Vec<RawGeneratedRange>,
+    /// The list of indices of root ranges in this collection.
+    pub(crate) roots: Vec<usize>,
+}
+
+impl SourceMap {
+    /// Returns an iterator over the root scopes for a source.
+    pub fn scopes_for_source(&self, source_id: u32) -> OriginalScopeIter<'_> {
+        let (scopes, indices) = self
+            .scopes
+            .get(&(source_id as usize))
+            .as_ref()
+            .map_or_default(|scopes| (&scopes.all_scopes[..], &scopes.roots[..]));
+
+        OriginalScopeIter {
+            sm: self,
+            scopes,
+            indices,
+        }
+    }
+
+    /// Returns an iterator oevr the root ranges in the generated file.
+    pub fn ranges(&self) -> GeneratedRangeIter<'_> {
+        let (ranges, indices) = self
+            .ranges
+            .as_ref()
+            .map_or_default(|ranges| (&ranges.all_ranges[..], &ranges.roots[..]));
+
+        GeneratedRangeIter {
+            sm: self,
+            ranges,
+            indices,
+        }
+    }
+
+    fn get_rate_definition(
+        &self,
+        RangeDefinition {
+            source_id,
+            scope_id,
+        }: RangeDefinition,
+    ) -> Option<(&RawOriginalScope, &[RawOriginalScope])> {
+        let all_scopes = &self.scopes.get(&(source_id as usize))?.all_scopes;
+        let scope = all_scopes.get(scope_id as usize)?;
+        Some((scope, all_scopes))
+    }
 }
