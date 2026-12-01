@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use crate::SourceMap;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -11,6 +13,7 @@ pub(crate) struct RawOriginalScope {
     pub(crate) is_stack_frame: bool,
     pub(crate) children: Vec<usize>,
     pub(crate) parent: Option<usize>,
+    pub(crate) variables: Option<Arc<str>>,
 }
 
 /// A lexical scope in an original source file.
