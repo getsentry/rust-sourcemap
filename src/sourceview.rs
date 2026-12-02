@@ -152,6 +152,8 @@ impl PartialEq for SourceView {
     }
 }
 
+impl Eq for SourceView {}
+
 impl SourceView {
     /// Creates an optimized view of a given source.
     pub fn new(source: Arc<str>) -> SourceView {

@@ -6,16 +6,16 @@ use std::path::Path;
 use sourcemap::{decode, DecodedMap, RewriteOptions, SourceMap};
 
 fn test(sm: &SourceMap) {
-    for (src_id, source) in sm.sources().enumerate() {
-        let path = Path::new(source);
+    for source in sm.sources() {
+        let path = Path::new(source.name().unwrap());
         if path.is_file() {
             let mut f = fs::File::open(path).unwrap();
             let mut contents = String::new();
             if f.read_to_string(&mut contents).ok().is_none() {
                 continue;
             }
-            if Some(contents.as_str()) != sm.get_source_contents(src_id as u32) {
-                println!("  !!! {source}");
+            if Some(contents.as_str()) != source.contents() {
+                println!("  !!! {}", source.name().unwrap());
             }
         }
     }

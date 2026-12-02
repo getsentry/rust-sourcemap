@@ -1,6 +1,6 @@
-use std::collections::BTreeMap;
 use std::io;
 use std::io::{BufReader, Read};
+use std::sync::Arc;
 
 use bitvec::field::BitField;
 use bitvec::order::Lsb0;
@@ -11,8 +11,8 @@ use serde_json::Value;
 use crate::errors::{Error, Result};
 use crate::hermes::decode_hermes;
 use crate::jsontypes::RawSourceMap;
-use crate::types::{DecodedMap, RawToken, SourceMap, SourceMapIndex, SourceMapSection};
-use crate::vlq;
+use crate::types::{DecodedMap, RawSource, RawToken, SourceMap, SourceMapIndex, SourceMapSection};
+use crate::{vlq, SourceView};
 
 mod scope;
 
@@ -159,7 +159,7 @@ pub fn decode_regular(rsm: RawSourceMap) -> Result<SourceMap> {
     let mut running_name_id: u32 = 0;
 
     let names = rsm.names.unwrap_or_default();
-    let sources = rsm.sources.unwrap_or_default();
+    let source_names = rsm.sources.unwrap_or_default();
     let range_mappings = rsm.range_mappings.unwrap_or_default();
     let mappings = rsm.mappings.unwrap_or_default();
     let allocation_size = mappings.matches(&[',', ';'][..]).count() + 10;
@@ -206,7 +206,7 @@ pub fn decode_regular(rsm: RawSourceMap) -> Result<SourceMap> {
                 running_src_col =
                     running_src_col.saturating_add_signed(vlqs.next_required()?.signed());
 
-                if running_src_id >= sources.len() as u32 {
+                if running_src_id >= source_names.len() as u32 {
                     return Err(Error::BadSourceReference(running_src_id));
                 }
 
@@ -242,12 +242,6 @@ pub fn decode_regular(rsm: RawSourceMap) -> Result<SourceMap> {
         }
     }
 
-    let sources = sources
-        .into_iter()
-        .map(Option::unwrap_or_default)
-        .map(Into::into)
-        .collect();
-
     // apparently we can encounter some non string types in real world
     // sourcemaps :(
     let names = names
@@ -265,19 +259,26 @@ pub fn decode_regular(rsm: RawSourceMap) -> Result<SourceMap> {
         _ => "<invalid>".into(),
     });
 
-    let source_content = rsm
-        .sources_content
-        .map(|x| x.into_iter().map(|v| v.map(Into::into)).collect::<Vec<_>>());
+    let sources_content = rsm.sources_content.unwrap_or_default();
+    let scopes = rsm.scopes.unwrap_or_default();
 
-    let mut scopes = BTreeMap::new();
+    let mut sources = Vec::new();
 
-    for (idx, items) in rsm.scopes.iter().flatten().enumerate() {
-        match items.as_ref() {
-            None => continue,
-            Some(items) => {
-                scopes.insert(idx, scope::decode_scopes(items)?);
-            }
-        }
+    for (idx, name) in source_names.into_iter().enumerate() {
+        let contents = sources_content.get(idx).and_then(|opt| opt.as_deref());
+        let scopes = match scopes.get(idx).and_then(|opt| opt.as_deref()) {
+            Some(scopes) => Some(scope::decode_scopes(scopes)?),
+            None => None,
+        };
+
+        let name = name.map(Arc::from);
+
+        sources.push(RawSource {
+            original_name: name.clone(),
+            name,
+            contents: contents.map(|contents| SourceView::new(contents.to_owned().into())),
+            scopes,
+        });
     }
 
     let ranges = match rsm.ranges {
@@ -285,7 +286,7 @@ pub fn decode_regular(rsm: RawSourceMap) -> Result<SourceMap> {
         None => None,
     };
 
-    let mut sm = SourceMap::new(file, tokens, names, sources, source_content);
+    let mut sm = SourceMap::new(file, tokens, names, sources);
     sm.set_source_root(rsm.source_root);
     sm.set_debug_id(rsm.debug_id.into());
     if let Some(ignore_list) = rsm.ignore_list {
@@ -294,7 +295,6 @@ pub fn decode_regular(rsm: RawSourceMap) -> Result<SourceMap> {
         }
     }
 
-    sm.scopes = scopes;
     sm.ranges = ranges;
 
     Ok(sm)

@@ -153,30 +153,35 @@ fn serialize_mappings(sm: &SourceMap) -> String {
 impl Encodable for SourceMap {
     fn as_raw_sourcemap(&self) -> RawSourceMap {
         let mut have_contents = false;
-        let contents = self
-            .source_contents()
-            .map(|contents| {
-                if let Some(contents) = contents {
-                    have_contents = true;
-                    Some(contents.to_string())
-                } else {
-                    None
-                }
-            })
-            .collect();
+        let mut have_scopes = false;
 
-        let scopes = (!self.scopes.is_empty()).then(|| {
-            (0..self.sources.len())
-                .map(|idx| self.scopes.get(&idx).map(scope::encode_scopes))
-                .collect()
-        });
+        let mut sources = Vec::new();
+        let mut sources_content = Vec::new();
+        let mut scopes = Vec::new();
+
+        for source in &self.sources {
+            sources.push(source.original_name.as_ref().map(|name| name.to_string()));
+
+            sources_content.push(source.contents.as_ref().map(|contents| {
+                have_contents = true;
+                contents.source().to_owned()
+            }));
+
+            scopes.push(source.scopes.as_ref().map(|scopes| {
+                have_scopes = true;
+                scope::encode_scopes(scopes)
+            }));
+        }
+
+        let sources_content = have_contents.then_some(sources_content);
+        let scopes = have_scopes.then_some(scopes);
 
         RawSourceMap {
             version: Some(3),
             file: self.get_file().map(|x| Value::String(x.to_string())),
-            sources: Some(self.sources.iter().map(|x| Some(x.to_string())).collect()),
+            sources: Some(sources),
             source_root: self.get_source_root().map(|x| x.to_string()),
-            sources_content: if have_contents { Some(contents) } else { None },
+            sources_content,
             sections: None,
             names: Some(self.names().map(|x| Value::String(x.to_string())).collect()),
             range_mappings: serialize_range_mappings(self),
