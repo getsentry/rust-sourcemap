@@ -8,12 +8,10 @@ fn test_wasm_sourcemap_scopes() {
 
     let map = SourceMap::from_reader(input).unwrap();
 
-    let mut scopes = BTreeMap::new();
-
-    for (idx, source) in map.sources().enumerate() {
-        let roots = map.scopes_for_source(idx as u32).collect::<Vec<_>>();
-        scopes.insert(source, roots);
-    }
+    let scopes: BTreeMap<_, _> = map
+        .sources()
+        .map(|source| (source.name().unwrap(), source.scopes().collect::<Vec<_>>()))
+        .collect();
 
     insta::assert_debug_snapshot!(scopes, @r#"
     {

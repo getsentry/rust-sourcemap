@@ -107,7 +107,7 @@ fn test_basic_sourcemap_source_root_logic() {
         "mappings": ""
     }"#;
     let sm = SourceMap::from_reader(input).unwrap();
-    let mut iter = sm.sources();
+    let mut iter = sm.sources().flat_map(|source| source.name());
     assert_eq!(iter.next().unwrap(), "webpack:///coolstuff.js");
     assert_eq!(iter.next().unwrap(), "/evencoolerstuff.js");
     assert_eq!(iter.next().unwrap(), "https://awesome.js");
