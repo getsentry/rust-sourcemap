@@ -330,7 +330,7 @@ pub fn decode_ranges(items_list: &[String]) -> Result<GeneratedRanges> {
                     // Invalid items. We silently skip these.
                 }
                 // Empty segments are not allowed by the grammar.
-                None => return Err(Error::InvalidScopes),
+                None => return Err(Error::InvalidRanges),
             }
         }
 
