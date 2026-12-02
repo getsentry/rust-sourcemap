@@ -230,7 +230,7 @@ impl<'a> GeneratedRange<'a> {
                 column,
             } => Some((source_id, line, column)),
             RangeCallSite::Relative { scope, offset } => {
-                let (raw_scope, _) = self.sm.get_rate_definition(scope)?;
+                let (raw_scope, _) = self.sm.get_range_definition(scope)?;
 
                 let (line, column) = match offset {
                     CallSiteOffset::Line {
@@ -250,7 +250,7 @@ impl<'a> GeneratedRange<'a> {
 
     /// Returns this range's definition, if it has one.
     pub fn get_definition(&self) -> Option<OriginalScope<'a>> {
-        let (raw, scopes) = self.sm.get_rate_definition(self.raw.definition?)?;
+        let (raw, scopes) = self.sm.get_range_definition(self.raw.definition?)?;
 
         Some(OriginalScope {
             sm: self.sm,
@@ -374,7 +374,7 @@ impl SourceMap {
         }
     }
 
-    fn get_rate_definition(
+    fn get_range_definition(
         &self,
         RangeDefinition {
             source_id,
