@@ -1,6 +1,6 @@
 use std::{cmp::Ordering, fmt};
 
-use crate::{SourceMap, SourceView};
+use crate::{types::Source, SourceMap};
 
 /// Represents a raw token
 ///
@@ -85,13 +85,21 @@ impl<'a> Token<'a> {
         self.raw.src_id
     }
 
-    /// get the source if it exists as string
-    pub fn get_source(&self) -> Option<&'a str> {
+    /// Returns the original source file this token maps to.
+    pub fn get_source(&self) -> Option<Source<'a>> {
         if self.raw.src_id == !0 {
             None
         } else {
             self.sm.get_source(self.raw.src_id)
         }
+    }
+
+    /// Returns the name of the original source file this token
+    /// maps to.
+    ///
+    /// This is equivalent to `self.get_source().and_then(|s| s.name())`.
+    pub fn get_source_name(&self) -> Option<&'a str> {
+        self.get_source().and_then(|s| s.name())
     }
 
     /// Is there a source for this token?
@@ -122,7 +130,7 @@ impl<'a> Token<'a> {
     /// `(source, src_line, src_col, name)`
     pub fn to_tuple(&self) -> (&'a str, u32, u32, Option<&'a str>) {
         (
-            self.get_source().unwrap_or(""),
+            self.get_source_name().unwrap_or(""),
             self.get_src_line(),
             self.get_src_col(),
             self.get_name(),
@@ -132,11 +140,6 @@ impl<'a> Token<'a> {
     /// Get the underlying raw token
     pub fn get_raw_token(&self) -> RawToken {
         *self.raw
-    }
-
-    /// Returns the referenced source view.
-    pub fn get_source_view(&self) -> Option<&SourceView> {
-        self.sm.get_source_view(self.get_src_id())
     }
 
     /// If true, this token is a range token.
@@ -175,7 +178,7 @@ impl Ord for Token<'_> {
         }
         try_cmp!(self.get_dst_line(), other.get_dst_line());
         try_cmp!(self.get_dst_col(), other.get_dst_col());
-        try_cmp!(self.get_source(), other.get_source());
+        try_cmp!(self.get_source_name(), other.get_source_name());
         try_cmp!(self.get_src_line(), other.get_src_line());
         try_cmp!(self.get_src_col(), other.get_src_col());
         try_cmp!(self.get_name(), other.get_name());
@@ -196,7 +199,7 @@ impl fmt::Display for Token<'_> {
         write!(
             f,
             "{}:{}:{}{}",
-            self.get_source().unwrap_or("<unknown>"),
+            self.get_source_name().unwrap_or("<unknown>"),
             self.get_src_line(),
             self.get_src_col(),
             self.get_name()

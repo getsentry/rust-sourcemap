@@ -12,7 +12,8 @@ use rustc_hash::FxHashMap;
 use url::Url;
 
 use crate::errors::Result;
-use crate::types::{RawToken, SourceMap, Token};
+use crate::types::{RawSource, RawToken, SourceMap, Token};
+use crate::SourceView;
 
 /// Helper for sourcemap generation
 ///
@@ -273,7 +274,7 @@ impl SourceMapBuilder {
             token.get_dst_col(),
             token.get_src_line(),
             token.get_src_col(),
-            token.get_source(),
+            token.get_source_name(),
             token.get_src_id(),
             name,
             token.is_range(),
@@ -301,14 +302,24 @@ impl SourceMapBuilder {
     }
 
     /// Converts the builder into a sourcemap.
-    pub fn into_sourcemap(self) -> SourceMap {
-        let contents = if !self.source_contents.is_empty() {
-            Some(self.source_contents)
-        } else {
-            None
-        };
+    pub fn into_sourcemap(mut self) -> SourceMap {
+        if self.source_contents.len() < self.sources.len() {
+            self.source_contents.resize(self.sources.len(), None);
+        }
 
-        let mut sm = SourceMap::new(self.file, self.tokens, self.names, self.sources, contents);
+        let sources = self
+            .sources
+            .into_iter()
+            .zip(self.source_contents)
+            .map(|(name, contents)| RawSource {
+                original_name: Some(name.clone()),
+                name: Some(name),
+                contents: contents.map(SourceView::new),
+                scopes: None,
+            })
+            .collect();
+
+        let mut sm = SourceMap::new(self.file, self.tokens, self.names, sources);
         sm.set_source_root(self.source_root);
         sm.set_debug_id(self.debug_id);
         for ignored_src_id in self.ignore_list {

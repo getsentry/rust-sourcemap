@@ -400,14 +400,14 @@ impl<'a> SplitRamBundleModuleIter<'a> {
                 dst_col,
                 token.get_src_line(),
                 token.get_src_col(),
-                token.get_source(),
+                token.get_source_name(),
                 token.get_name(),
                 false,
             );
             if token.get_source().is_some() && !builder.has_source_contents(raw.src_id) {
                 builder.set_source_contents(
                     raw.src_id,
-                    self.sm.get_source_contents(token.get_src_id()),
+                    token.get_source().and_then(|source| source.contents()),
                 );
             }
         }
@@ -576,7 +576,7 @@ mod tests {
             "__d(function(g,r,i,a,m,e,d){\"use strict\";const o=r(d[0]),s=r"
         );
         assert_eq!(
-            &sourcemap.get_source_contents(0).unwrap()[0..60],
+            &sourcemap.get_source(0).unwrap().contents().unwrap()[0..60],
             "const f = require(\"./other\");\nconst isWindows = require(\"is-"
         );
 
