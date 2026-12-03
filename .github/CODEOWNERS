@@ -1,0 +1,5 @@
+# Default code owners
+*   @getsentry/ingest
+
+# Legal
+/LICENSE  @getsentry/owners-legal
