@@ -51,8 +51,10 @@ pub enum Error {
     InvalidRangeMappingIndex(data_encoding::DecodeError),
 
     InvalidBase64(char),
-    /// Invalid scope data
+    /// Invalid scope data.
     InvalidScopes,
+    /// Invalid range data.
+    InvalidRanges,
 }
 
 impl From<io::Error> for Error {
@@ -132,6 +134,7 @@ impl fmt::Display for Error {
             Error::InvalidRangeMappingIndex(err) => write!(f, "invalid range mapping index: {err}"),
             Error::InvalidBase64(c) => write!(f, "invalid base64 character: {c}"),
             Error::InvalidScopes => write!(f, "invalid scope data in sourcemap"),
+            Error::InvalidRanges => write!(f, "invalid range data in sourcemap"),
         }
     }
 }

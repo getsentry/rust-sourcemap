@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use sourcemap::SourceMap;
 
 #[test]
-fn test_wasm_sourcemap() {
+fn test_wasm_sourcemap_scopes() {
     let input: &[_] = include_bytes!("./fixtures/wasm-sourcemaps/app.wasm.map");
 
     let map = SourceMap::from_reader(input).unwrap();
@@ -147,4 +147,15 @@ fn test_wasm_sourcemap() {
     let scopes_out = map_out.get("scopes").unwrap();
 
     assert_eq!(scopes_in, scopes_out);
+}
+
+#[test]
+fn test_wasm_sourcemap_ranges() {
+    let input: &[_] = include_bytes!("./fixtures/wasm-sourcemaps/app.wasm.map");
+
+    let map = SourceMap::from_reader(input).unwrap();
+
+    let ranges: Vec<_> = map.ranges().collect();
+
+    insta::assert_debug_snapshot!(ranges);
 }

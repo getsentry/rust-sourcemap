@@ -52,6 +52,8 @@ pub struct RawSourceMap {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scopes: Option<Vec<Option<String>>>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub ranges: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub x_facebook_offsets: Option<Vec<Option<u32>>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub x_metro_module_paths: Option<Vec<String>>,
