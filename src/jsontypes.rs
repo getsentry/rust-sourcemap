@@ -2,6 +2,7 @@ use debugid::DebugId;
 use serde::de::IgnoredAny;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
+use std::collections::BTreeSet;
 use std::fmt::Debug;
 
 #[derive(Serialize, Deserialize, PartialEq, Debug)]
@@ -48,7 +49,7 @@ pub struct RawSourceMap {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mappings: Option<String>,
     #[serde(rename = "ignoreList", skip_serializing_if = "Option::is_none")]
-    pub ignore_list: Option<Vec<u32>>,
+    pub ignore_list: Option<BTreeSet<u32>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scopes: Option<Vec<Option<String>>>,
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -245,7 +245,7 @@ impl SourceMapIndex {
                     token.is_range(),
                 );
 
-                if map.ignore_list.contains(&token.get_src_id()) {
+                if token.get_source().is_some_and(|source| source.ignored()) {
                     builder.add_to_ignore_list(raw.src_id);
                 }
             }

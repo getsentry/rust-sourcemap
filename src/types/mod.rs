@@ -1,4 +1,3 @@
-use std::collections::BTreeSet;
 use std::io::{Read, Write};
 use std::path::Path;
 use std::sync::Arc;
@@ -226,7 +225,6 @@ pub struct SourceMap {
     pub(crate) source_root: Option<Arc<str>>,
     pub(crate) sources: Vec<RawSource>,
     pub(crate) sources_prefixed: Option<Vec<Arc<str>>>,
-    pub(crate) ignore_list: BTreeSet<u32>,
     pub(crate) ranges: Option<GeneratedRanges>,
     pub(crate) debug_id: Option<DebugId>,
 }
@@ -345,7 +343,6 @@ impl SourceMap {
             source_root: None,
             sources,
             sources_prefixed: None,
-            ignore_list: BTreeSet::default(),
             ranges: None,
             debug_id: None,
         }
@@ -409,14 +406,6 @@ impl SourceMap {
                 }
             }
         }
-    }
-
-    pub fn add_to_ignore_list(&mut self, src_id: u32) {
-        self.ignore_list.insert(src_id);
-    }
-
-    pub fn ignore_list(&self) -> impl Iterator<Item = &u32> {
-        self.ignore_list.iter()
     }
 
     /// Looks up a token by its index.
@@ -775,8 +764,6 @@ impl SourceMap {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
-
     use super::{DecodedMap, RewriteOptions, SourceMap};
     use debugid::DebugId;
 
@@ -898,7 +885,6 @@ mod tests {
             source_root: None,
             sources: vec![],
             sources_prefixed: None,
-            ignore_list: BTreeSet::new(),
             ranges: None,
             debug_id: None,
         });
@@ -916,7 +902,6 @@ mod tests {
                 source_root: None,
                 sources: vec![],
                 sources_prefixed: None,
-                ignore_list: BTreeSet::new(),
                 ranges: None,
                 debug_id: Some(DEBUG_ID.parse().expect("valid debug id")),
             })

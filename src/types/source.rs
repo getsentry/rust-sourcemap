@@ -17,6 +17,8 @@ pub(crate) struct RawSource {
     pub(crate) contents: Option<SourceView>,
     /// The source file's scope information.
     pub(crate) scopes: Option<OriginalScopes>,
+
+    pub(crate) ignored: bool,
 }
 
 /// An original source referenced by a sourcemap.
@@ -50,6 +52,11 @@ impl<'a> Source<'a> {
     /// Returns an iterator over the root scopes for this source.
     pub fn scopes(&self) -> OriginalScopeIter<'a> {
         OriginalScopeIter::roots(self.sm, self.raw.scopes.as_ref())
+    }
+
+    /// Whether this source is on the sourcemap's ignore list.
+    pub fn ignored(&self) -> bool {
+        self.raw.ignored
     }
 }
 

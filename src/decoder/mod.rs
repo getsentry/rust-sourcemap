@@ -262,6 +262,8 @@ pub fn decode_regular(rsm: RawSourceMap) -> Result<SourceMap> {
     let sources_content = rsm.sources_content.unwrap_or_default();
     let scopes = rsm.scopes.unwrap_or_default();
 
+    let ignore_list = rsm.ignore_list.unwrap_or_default();
+
     let mut sources = Vec::new();
 
     for (idx, name) in source_names.into_iter().enumerate() {
@@ -278,6 +280,7 @@ pub fn decode_regular(rsm: RawSourceMap) -> Result<SourceMap> {
             name,
             contents: contents.map(|contents| SourceView::new(contents.to_owned().into())),
             scopes,
+            ignored: ignore_list.contains(&(idx as u32)),
         });
     }
 
@@ -289,11 +292,6 @@ pub fn decode_regular(rsm: RawSourceMap) -> Result<SourceMap> {
     let mut sm = SourceMap::new(file, tokens, names, sources);
     sm.set_source_root(rsm.source_root);
     sm.set_debug_id(rsm.debug_id.into());
-    if let Some(ignore_list) = rsm.ignore_list {
-        for idx in ignore_list {
-            sm.add_to_ignore_list(idx);
-        }
-    }
 
     sm.ranges = ranges;
 

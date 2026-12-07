@@ -307,24 +307,25 @@ impl SourceMapBuilder {
             self.source_contents.resize(self.sources.len(), None);
         }
 
+        let ignore_list = std::mem::take(&mut self.ignore_list);
+
         let sources = self
             .sources
             .into_iter()
+            .enumerate()
             .zip(self.source_contents)
-            .map(|(name, contents)| RawSource {
+            .map(|((id, name), contents)| RawSource {
                 original_name: Some(name.clone()),
                 name: Some(name),
                 contents: contents.map(SourceView::new),
                 scopes: None,
+                ignored: ignore_list.contains(&(id as u32)),
             })
             .collect();
 
         let mut sm = SourceMap::new(self.file, self.tokens, self.names, sources);
         sm.set_source_root(self.source_root);
         sm.set_debug_id(self.debug_id);
-        for ignored_src_id in self.ignore_list {
-            sm.add_to_ignore_list(ignored_src_id);
-        }
 
         sm
     }

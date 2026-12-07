@@ -200,9 +200,10 @@ fn test_flatten_indexed_sourcemap_with_ignore_list() {
     assert_eq!(
         ism.flatten()
             .unwrap()
-            .ignore_list()
-            .copied()
-            .collect::<Vec<u32>>(),
+            .sources()
+            .enumerate()
+            .filter_map(|(idx, source)| source.ignored().then_some(idx))
+            .collect::<Vec<_>>(),
         vec![1]
     );
 }

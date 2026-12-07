@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::io::Write;
 
@@ -158,8 +159,9 @@ impl Encodable for SourceMap {
         let mut sources = Vec::new();
         let mut sources_content = Vec::new();
         let mut scopes = Vec::new();
+        let mut ignore_list = BTreeSet::new();
 
-        for source in &self.sources {
+        for (source_idx, source) in self.sources.iter().enumerate() {
             sources.push(source.original_name.as_ref().map(|name| name.to_string()));
 
             sources_content.push(source.contents.as_ref().map(|contents| {
@@ -171,10 +173,15 @@ impl Encodable for SourceMap {
                 have_scopes = true;
                 scope::encode_scopes(scopes)
             }));
+
+            if source.ignored {
+                ignore_list.insert(source_idx as u32);
+            }
         }
 
         let sources_content = have_contents.then_some(sources_content);
         let scopes = have_scopes.then_some(scopes);
+        let ignore_list = Some(ignore_list).filter(|i| !i.is_empty());
 
         RawSourceMap {
             version: Some(3),
@@ -186,11 +193,7 @@ impl Encodable for SourceMap {
             names: Some(self.names().map(|x| Value::String(x.to_string())).collect()),
             range_mappings: serialize_range_mappings(self),
             mappings: Some(serialize_mappings(self)),
-            ignore_list: if self.ignore_list.is_empty() {
-                None
-            } else {
-                Some(self.ignore_list.iter().cloned().collect())
-            },
+            ignore_list,
             scopes,
             ranges: None,
             x_facebook_offsets: None,
