@@ -224,7 +224,6 @@ pub struct SourceMap {
     pub(crate) names: Vec<Arc<str>>,
     pub(crate) source_root: Option<Arc<str>>,
     pub(crate) sources: Vec<RawSource>,
-    pub(crate) sources_prefixed: Option<Vec<Arc<str>>>,
     pub(crate) ranges: Option<GeneratedRanges>,
     pub(crate) debug_id: Option<DebugId>,
 }
@@ -342,7 +341,6 @@ impl SourceMap {
             names,
             source_root: None,
             sources,
-            sources_prefixed: None,
             ranges: None,
             debug_id: None,
         }
@@ -480,13 +478,13 @@ impl SourceMap {
     ///
     /// This panics if a source is set that does not exist.
     pub fn set_source_name(&mut self, idx: u32, value: &str) {
-        self.sources[idx as usize].original_name = Some(value.into());
+        let source = &mut self.sources[idx as usize];
+        source.original_name = Some(value.into());
 
-        if let Some(sources_prefixed) = self.sources_prefixed.as_mut() {
-            // If sources_prefixed is `Some`, we must have a nonempty `source_root`.
-            sources_prefixed[idx as usize] =
-                Self::prefix_source(self.source_root.as_deref().unwrap(), value);
-        }
+        source.name = match &self.source_root {
+            Some(source_root) => Some(Self::prefix_source(source_root, value)),
+            None => source.original_name.clone(),
+        };
     }
 
     /// Iterates over all sources
@@ -884,7 +882,6 @@ mod tests {
             names: vec![],
             source_root: None,
             sources: vec![],
-            sources_prefixed: None,
             ranges: None,
             debug_id: None,
         });
@@ -901,7 +898,6 @@ mod tests {
                 names: vec![],
                 source_root: None,
                 sources: vec![],
-                sources_prefixed: None,
                 ranges: None,
                 debug_id: Some(DEBUG_ID.parse().expect("valid debug id")),
             })
