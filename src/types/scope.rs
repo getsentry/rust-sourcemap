@@ -106,9 +106,22 @@ impl fmt::Debug for OriginalScope<'_> {
 }
 
 pub struct OriginalScopeIter<'a> {
-    pub(crate) sm: &'a SourceMap,
-    pub(crate) scopes: &'a [RawOriginalScope],
-    pub(crate) indices: &'a [usize],
+    sm: &'a SourceMap,
+    scopes: &'a [RawOriginalScope],
+    indices: &'a [usize],
+}
+
+impl<'a> OriginalScopeIter<'a> {
+    pub(crate) fn roots(sm: &'a SourceMap, scopes: Option<&'a OriginalScopes>) -> Self {
+        let (scopes, indices) =
+            scopes.map_or_default(|scopes| (&scopes.all_scopes[..], &scopes.roots[..]));
+
+        Self {
+            sm,
+            scopes,
+            indices,
+        }
+    }
 }
 
 impl<'a> Iterator for OriginalScopeIter<'a> {

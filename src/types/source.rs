@@ -49,17 +49,7 @@ impl<'a> Source<'a> {
 
     /// Returns an iterator over the root scopes for this source.
     pub fn scopes(&self) -> OriginalScopeIter<'a> {
-        let (scopes, indices) = self
-            .raw
-            .scopes
-            .as_ref()
-            .map_or_default(|scopes| (&scopes.all_scopes[..], &scopes.roots[..]));
-
-        OriginalScopeIter {
-            sm: self.sm,
-            scopes,
-            indices,
-        }
+        OriginalScopeIter::roots(self.sm, self.raw.scopes.as_ref())
     }
 }
 
