@@ -395,22 +395,22 @@ impl<'a> SplitRamBundleModuleIter<'a> {
                 break;
             }
 
-            let raw = builder.add(
+            let token_source = token.get_source();
+            let source_name = token_source.as_ref().and_then(|source| source.name());
+            let source_contents = token_source.as_ref().and_then(|source| source.contents());
+
+            builder.add(
                 dst_line - starting_line,
                 dst_col,
                 token.get_src_line(),
                 token.get_src_col(),
-                token.get_source_name(),
+                source_name,
+                source_contents,
                 token.get_name(),
                 false,
             );
-            if token.get_source().is_some() && !builder.has_source_contents(raw.src_id) {
-                builder.set_source_contents(
-                    raw.src_id,
-                    token.get_source().and_then(|source| source.contents()),
-                );
-            }
         }
+
         let sourcemap = builder.into_sourcemap();
         Ok(Some((filename, source, sourcemap)))
     }

@@ -4,7 +4,7 @@ use sourcemap::SourceMapBuilder;
 fn test_builder_into_sourcemap() {
     let mut builder = SourceMapBuilder::new(None);
     builder.set_source_root(Some("/foo/bar"));
-    builder.add_source("baz.js");
+    builder.add_source(Some("baz.js"), None);
     builder.add_name("x");
     builder.add_to_ignore_list(0);
 

@@ -562,18 +562,7 @@ impl SourceMap {
         builder.set_debug_id(self.debug_id);
 
         for token in self.tokens() {
-            let raw = builder.add_token(&token, options.with_names);
-            if raw.src_id != !0
-                && options.with_source_contents
-                && !builder.has_source_contents(raw.src_id)
-            {
-                builder.set_source_contents(
-                    raw.src_id,
-                    self.sources
-                        .get(token.get_src_id() as usize)
-                        .and_then(|source| source.contents.as_ref().map(SourceView::source)),
-                );
-            }
+            builder.add_token(&token, options.with_names, options.with_source_contents);
         }
 
         #[cfg(any(unix, windows, target_os = "redox"))]
