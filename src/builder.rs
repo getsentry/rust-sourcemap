@@ -1,6 +1,5 @@
 #![cfg_attr(not(any(unix, windows, target_os = "redox")), allow(unused_imports))]
 
-use std::collections::BTreeSet;
 use std::env;
 use std::fs;
 use std::io::Read;
@@ -8,11 +7,13 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use debugid::DebugId;
-use rustc_hash::FxHashMap;
+use hashbrown::HashMap;
+use rustc_hash::{FxBuildHasher, FxHashMap};
 use url::Url;
 
 use crate::errors::Result;
-use crate::types::{RawToken, SourceMap, Token};
+use crate::types::{RawSource, RawToken, SourceMap, Token};
+use crate::SourceView;
 
 /// Helper for sourcemap generation
 ///
@@ -24,12 +25,10 @@ pub struct SourceMapBuilder {
     name_map: FxHashMap<Arc<str>, u32>,
     names: Vec<Arc<str>>,
     tokens: Vec<RawToken>,
-    source_map: FxHashMap<Arc<str>, u32>,
+    source_map: HashMap<SourceKey, u32, FxBuildHasher>,
     source_root: Option<Arc<str>>,
-    sources: Vec<Arc<str>>,
-    source_contents: Vec<Option<Arc<str>>>,
+    sources: Vec<Source>,
     sources_mapping: Vec<u32>,
-    ignore_list: BTreeSet<u32>,
     debug_id: Option<DebugId>,
 }
 
@@ -58,12 +57,10 @@ impl SourceMapBuilder {
             name_map: FxHashMap::default(),
             names: vec![],
             tokens: vec![],
-            source_map: FxHashMap::default(),
+            source_map: HashMap::default(),
             source_root: None,
             sources: vec![],
-            source_contents: vec![],
             sources_mapping: vec![],
-            ignore_list: BTreeSet::default(),
             debug_id: None,
         }
     }
@@ -94,49 +91,74 @@ impl SourceMapBuilder {
     }
 
     /// Registers a new source with the builder and returns the source ID.
-    pub fn add_source(&mut self, src: &str) -> u32 {
-        self.add_source_with_id(src, !0)
+    pub fn add_source(&mut self, name: Option<&str>, contents: Option<&str>) -> u32 {
+        self.add_source_with_id(name, contents, !0)
     }
 
-    fn add_source_with_id(&mut self, src: &str, old_id: u32) -> u32 {
-        let count = self.sources.len() as u32;
-        let id = *self.source_map.entry(src.into()).or_insert(count);
-        if id == count {
-            self.sources.push(src.into());
-            self.sources_mapping.push(old_id);
+    fn add_source_with_id(
+        &mut self,
+        name: Option<&str>,
+        contents: Option<&str>,
+        old_id: u32,
+    ) -> u32 {
+        if name.is_none() && contents.is_none() {
+            return u32::MAX;
         }
-        id
+
+        if let Some(id) = self.source_map.get(&(name, contents)) {
+            return *id;
+        }
+
+        let name = name.map(Arc::from);
+        let contents = contents.map(Arc::from);
+
+        let count = self.sources.len() as u32;
+
+        self.sources.push(Source {
+            name: name.clone(),
+            contents: contents.clone(),
+            ignored: false,
+        });
+        self.sources_mapping.push(old_id);
+        self.source_map.insert(SourceKey(name, contents), count);
+
+        count
     }
 
     /// Changes the source name for an already set source.
-    pub fn set_source(&mut self, src_id: u32, src: &str) {
-        assert!(src_id != !0, "Cannot set sources for tombstone source id");
-        self.sources[src_id as usize] = src.into();
+    pub fn set_source_name(&mut self, src_id: u32, name: Option<&str>) {
+        assert!(
+            src_id != !0,
+            "Cannot set source name for tombstone source id"
+        );
+        self.sources[src_id as usize].name = name.map(Arc::from);
+    }
+
+    /// Changes the source name for an already set source.
+    pub fn set_source_contents(&mut self, src_id: u32, contents: Option<&str>) {
+        assert!(
+            src_id != !0,
+            "Cannot set source contents for tombstone source id"
+        );
+        self.sources[src_id as usize].contents = contents.map(Arc::from);
     }
 
     /// Looks up a source name for an ID.
-    pub fn get_source(&self, src_id: u32) -> Option<&str> {
-        self.sources.get(src_id as usize).map(|x| &x[..])
-    }
-
-    pub fn add_to_ignore_list(&mut self, src_id: u32) {
-        self.ignore_list.insert(src_id);
-    }
-
-    /// Sets the source contents for an already existing source.
-    pub fn set_source_contents(&mut self, src_id: u32, contents: Option<&str>) {
-        assert!(src_id != !0, "Cannot set sources for tombstone source id");
-        if self.sources.len() > self.source_contents.len() {
-            self.source_contents.resize(self.sources.len(), None);
-        }
-        self.source_contents[src_id as usize] = contents.map(Into::into);
+    pub fn get_source_name(&self, src_id: u32) -> Option<&str> {
+        self.sources
+            .get(src_id as usize)
+            .and_then(|x| x.name.as_deref())
     }
 
     /// Returns the current source contents for a source.
     pub fn get_source_contents(&self, src_id: u32) -> Option<&str> {
-        self.source_contents
+        self.sources
             .get(src_id as usize)
-            .and_then(|x| x.as_ref().map(|x| &x[..]))
+            .and_then(|x| x.contents.as_deref())
+    }
+
+    pub fn add_to_ignore_list(&mut self, src_id: u32) {
+        self.sources[src_id as usize].ignored = true;
     }
 
     /// Checks if a given source ID has source contents available.
@@ -155,12 +177,14 @@ impl SourceMapBuilder {
         let base_url = Url::from_directory_path(&abs_path).unwrap();
 
         let mut to_read = vec![];
-        for (source, &src_id) in self.source_map.iter() {
+        for (SourceKey(name, _), &src_id) in self.source_map.iter() {
             if self.has_source_contents(src_id) {
                 continue;
             }
-            if let Some(path) = resolve_local_reference(&base_url, source) {
-                to_read.push((src_id, path));
+            if let Some(name) = name {
+                if let Some(path) = resolve_local_reference(&base_url, name) {
+                    to_read.push((src_id, path));
+                }
             }
         }
 
@@ -169,7 +193,7 @@ impl SourceMapBuilder {
             if let Ok(mut f) = fs::File::open(path) {
                 let mut contents = String::new();
                 if f.read_to_string(&mut contents).is_ok() {
-                    self.set_source_contents(src_id, Some(&contents));
+                    self.sources[src_id as usize].contents = Some(Arc::from(contents));
                 }
             }
         }
@@ -195,12 +219,21 @@ impl SourceMapBuilder {
         dst_col: u32,
         src_line: u32,
         src_col: u32,
-        source: Option<&str>,
+        source_name: Option<&str>,
+        source_contents: Option<&str>,
         name: Option<&str>,
         is_range: bool,
     ) -> RawToken {
         self.add_with_id(
-            dst_line, dst_col, src_line, src_col, source, !0, name, is_range,
+            dst_line,
+            dst_col,
+            src_line,
+            src_col,
+            source_name,
+            source_contents,
+            !0,
+            name,
+            is_range,
         )
     }
 
@@ -211,14 +244,15 @@ impl SourceMapBuilder {
         dst_col: u32,
         src_line: u32,
         src_col: u32,
-        source: Option<&str>,
+        source_name: Option<&str>,
+        source_contents: Option<&str>,
         source_id: u32,
         name: Option<&str>,
         is_range: bool,
     ) -> RawToken {
-        let src_id = match source {
-            Some(source) => self.add_source_with_id(source, source_id),
-            None => !0,
+        let src_id = match (source_name, source_contents) {
+            (None, None) => !0,
+            _ => self.add_source_with_id(source_name, source_contents, source_id),
         };
         let name_id = match name {
             Some(name) => self.add_name(name),
@@ -266,14 +300,27 @@ impl SourceMapBuilder {
 
     /// Shortcut for adding a new mapping based of an already existing token,
     /// optionally removing the name.
-    pub fn add_token(&mut self, token: &Token<'_>, with_name: bool) -> RawToken {
+    pub fn add_token(
+        &mut self,
+        token: &Token<'_>,
+        with_name: bool,
+        with_source_contents: bool,
+    ) -> RawToken {
         let name = if with_name { token.get_name() } else { None };
+        let source = token.get_source();
+        let source_name = source.and_then(|source| source.name());
+        let source_contents = token
+            .get_source()
+            .and_then(|source| source.contents())
+            .filter(|_| with_source_contents);
+
         self.add_with_id(
             token.get_dst_line(),
             token.get_dst_col(),
             token.get_src_line(),
             token.get_src_col(),
-            token.get_source(),
+            source_name,
+            source_contents,
             token.get_src_id(),
             name,
             token.is_range(),
@@ -288,9 +335,11 @@ impl SourceMapBuilder {
                 if !prefix.ends_with('/') {
                     prefix.push('/');
                 }
-                if source.starts_with(&prefix) {
-                    *source = source[prefix.len()..].into();
-                    break;
+                if let Some(name) = source.name.as_mut() {
+                    if name.starts_with(&prefix) {
+                        *name = name[prefix.len()..].into();
+                        break;
+                    }
                 }
             }
         }
@@ -302,19 +351,38 @@ impl SourceMapBuilder {
 
     /// Converts the builder into a sourcemap.
     pub fn into_sourcemap(self) -> SourceMap {
-        let contents = if !self.source_contents.is_empty() {
-            Some(self.source_contents)
-        } else {
-            None
-        };
+        let sources = self
+            .sources
+            .into_iter()
+            .map(|source| RawSource {
+                original_name: source.name.clone(),
+                name: source.name,
+                contents: source.contents.map(SourceView::new),
+                scopes: None,
+                ignored: source.ignored,
+            })
+            .collect();
 
-        let mut sm = SourceMap::new(self.file, self.tokens, self.names, self.sources, contents);
+        let mut sm = SourceMap::new(self.file, self.tokens, self.names, sources);
         sm.set_source_root(self.source_root);
         sm.set_debug_id(self.debug_id);
-        for ignored_src_id in self.ignore_list {
-            sm.add_to_ignore_list(ignored_src_id);
-        }
 
         sm
+    }
+}
+
+#[derive(Debug, Clone)]
+struct Source {
+    name: Option<Arc<str>>,
+    contents: Option<Arc<str>>,
+    ignored: bool,
+}
+
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
+struct SourceKey(Option<Arc<str>>, Option<Arc<str>>);
+
+impl<'a> hashbrown::Equivalent<SourceKey> for (Option<&'a str>, Option<&'a str>) {
+    fn equivalent(&self, key: &SourceKey) -> bool {
+        self.0 == key.0.as_deref() && self.1 == key.1.as_deref()
     }
 }

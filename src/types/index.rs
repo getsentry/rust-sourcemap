@@ -191,17 +191,12 @@ impl SourceMapIndex {
 
             let mut src_id_map = Vec::<u32>::with_capacity(map.sources().count());
 
-            for (original_id, (source, contents)) in
-                map.sources().zip(map.source_contents()).enumerate()
-            {
+            for (original_id, source) in map.sources().enumerate() {
                 debug_assert_eq!(original_id, src_id_map.len());
-                let src_id = builder.add_source(source);
+
+                let src_id = builder.add_source(source.name(), source.contents());
 
                 src_id_map.push(src_id);
-
-                if let Some(contents) = contents {
-                    builder.set_source_contents(src_id, Some(contents));
-                }
             }
 
             let mut name_id_map = Vec::<u32>::with_capacity(map.names().count());
@@ -244,7 +239,7 @@ impl SourceMapIndex {
                     token.is_range(),
                 );
 
-                if map.ignore_list.contains(&token.get_src_id()) {
+                if token.get_source().is_some_and(|source| source.ignored()) {
                     builder.add_to_ignore_list(raw.src_id);
                 }
             }

@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Fixed a bug in VLQ de- and encoding by @loewenheim in [#143](https://github.com/getsentry/rust-sourcemap/pull/143), [#144](https://github.com/getsentry/rust-sourcemap/pull/144)
+- Introduce a `Source` type that is returned by `Token::get_source`
+  and contains the name, contents, and ignore information by @loewenheim in #[152](https://github.com/getsentry/rust-sourcemap/pull/153)
 
 ## 9.3.2
 

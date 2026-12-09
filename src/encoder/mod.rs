@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::io::Write;
 
@@ -153,39 +154,46 @@ fn serialize_mappings(sm: &SourceMap) -> String {
 impl Encodable for SourceMap {
     fn as_raw_sourcemap(&self) -> RawSourceMap {
         let mut have_contents = false;
-        let contents = self
-            .source_contents()
-            .map(|contents| {
-                if let Some(contents) = contents {
-                    have_contents = true;
-                    Some(contents.to_string())
-                } else {
-                    None
-                }
-            })
-            .collect();
+        let mut have_scopes = false;
 
-        let scopes = (!self.scopes.is_empty()).then(|| {
-            (0..self.sources.len())
-                .map(|idx| self.scopes.get(&idx).map(scope::encode_scopes))
-                .collect()
-        });
+        let mut sources = Vec::new();
+        let mut sources_content = Vec::new();
+        let mut scopes = Vec::new();
+        let mut ignore_list = BTreeSet::new();
+
+        for (source_idx, source) in self.sources.iter().enumerate() {
+            sources.push(source.original_name.as_ref().map(|name| name.to_string()));
+
+            sources_content.push(source.contents.as_ref().map(|contents| {
+                have_contents = true;
+                contents.source().to_owned()
+            }));
+
+            scopes.push(source.scopes.as_ref().map(|scopes| {
+                have_scopes = true;
+                scope::encode_scopes(scopes)
+            }));
+
+            if source.ignored {
+                ignore_list.insert(source_idx as u32);
+            }
+        }
+
+        let sources_content = have_contents.then_some(sources_content);
+        let scopes = have_scopes.then_some(scopes);
+        let ignore_list = Some(ignore_list).filter(|i| !i.is_empty());
 
         RawSourceMap {
             version: Some(3),
             file: self.get_file().map(|x| Value::String(x.to_string())),
-            sources: Some(self.sources.iter().map(|x| Some(x.to_string())).collect()),
+            sources: Some(sources),
             source_root: self.get_source_root().map(|x| x.to_string()),
-            sources_content: if have_contents { Some(contents) } else { None },
+            sources_content,
             sections: None,
             names: Some(self.names().map(|x| Value::String(x.to_string())).collect()),
             range_mappings: serialize_range_mappings(self),
             mappings: Some(serialize_mappings(self)),
-            ignore_list: if self.ignore_list.is_empty() {
-                None
-            } else {
-                Some(self.ignore_list.iter().cloned().collect())
-            },
+            ignore_list,
             scopes,
             ranges: None,
             x_facebook_offsets: None,

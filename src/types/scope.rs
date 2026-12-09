@@ -1,6 +1,7 @@
 use std::fmt;
 use std::sync::Arc;
 
+use crate::types::Source;
 use crate::SourceMap;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -108,6 +109,19 @@ pub struct OriginalScopeIter<'a> {
     sm: &'a SourceMap,
     scopes: &'a [RawOriginalScope],
     indices: &'a [usize],
+}
+
+impl<'a> OriginalScopeIter<'a> {
+    pub(crate) fn roots(sm: &'a SourceMap, scopes: Option<&'a OriginalScopes>) -> Self {
+        let (scopes, indices) =
+            scopes.map_or_default(|scopes| (&scopes.all_scopes[..], &scopes.roots[..]));
+
+        Self {
+            sm,
+            scopes,
+            indices,
+        }
+    }
 }
 
 impl<'a> Iterator for OriginalScopeIter<'a> {
@@ -222,13 +236,13 @@ impl<'a> GeneratedRange<'a> {
     /// Returns this range's call site as `(source_id, line, column)`.
     ///
     /// If this exists, that means the range represents an inlined function.
-    pub fn get_call_site(&self) -> Option<(u32, u32, u32)> {
+    pub fn get_call_site(&self) -> Option<(Source<'a>, u32, u32)> {
         match self.raw.call_site? {
             RangeCallSite::Absolute {
                 source_id,
                 line,
                 column,
-            } => Some((source_id, line, column)),
+            } => Some((self.sm.get_source(source_id)?, line, column)),
             RangeCallSite::Relative { scope, offset } => {
                 let (raw_scope, _) = self.sm.get_range_definition(scope)?;
 
@@ -243,7 +257,7 @@ impl<'a> GeneratedRange<'a> {
                     ),
                 };
 
-                Some((scope.source_id, line, column))
+                Some((self.sm.get_source(scope.source_id)?, line, column))
             }
         }
     }
@@ -295,7 +309,7 @@ impl<'a> fmt::Debug for GeneratedRange<'a> {
 
         if let Some((source, line, column)) = self.get_call_site() {
             debug_struct
-                .field("call_site_source", &self.sm.get_source(source))
+                .field("call_site_source", &source.name())
                 .field("call_site_line", &line)
                 .field("call_site_column", &column);
         }
@@ -345,21 +359,6 @@ pub(crate) struct GeneratedRanges {
 }
 
 impl SourceMap {
-    /// Returns an iterator over the root scopes for a source.
-    pub fn scopes_for_source(&self, source_id: u32) -> OriginalScopeIter<'_> {
-        let (scopes, indices) = self
-            .scopes
-            .get(&(source_id as usize))
-            .as_ref()
-            .map_or_default(|scopes| (&scopes.all_scopes[..], &scopes.roots[..]));
-
-        OriginalScopeIter {
-            sm: self,
-            scopes,
-            indices,
-        }
-    }
-
     /// Returns an iterator oevr the root ranges in the generated file.
     pub fn ranges(&self) -> GeneratedRangeIter<'_> {
         let (ranges, indices) = self
@@ -381,7 +380,13 @@ impl SourceMap {
             scope_id,
         }: RangeDefinition,
     ) -> Option<(&RawOriginalScope, &[RawOriginalScope])> {
-        let all_scopes = &self.scopes.get(&(source_id as usize))?.all_scopes;
+        let all_scopes = &self
+            .sources
+            .get(source_id as usize)
+            .as_ref()?
+            .scopes
+            .as_ref()?
+            .all_scopes;
         let scope = all_scopes.get(scope_id as usize)?;
         Some((scope, all_scopes))
     }

@@ -60,7 +60,7 @@ fn test_basic_indexed_sourcemap() {
             _ => panic!("Invalid section type!"),
         };
         let contents = {
-            let filename = map.get_source(0).unwrap();
+            let filename = map.get_source(0).unwrap().name().unwrap();
             raw_files[filename]
         };
         map.set_source_contents(0, Some(contents));
@@ -72,7 +72,7 @@ fn test_basic_indexed_sourcemap() {
     println!("{}", String::from_utf8(out).unwrap());
 
     for token in flat_map.tokens() {
-        let src = &files[token.get_source().unwrap()];
+        let src = &files[token.get_source_name().unwrap()];
         if let Some(name) = token.get_name() {
             let line = src[token.get_src_line() as usize];
             let idx = token.get_src_col() as usize;
@@ -81,17 +81,18 @@ fn test_basic_indexed_sourcemap() {
         }
     }
 
-    for (src_id, filename) in flat_map.sources().enumerate() {
+    for source in flat_map.sources() {
+        let filename = source.name().unwrap();
         let ref_contents = &files[filename];
-        let contents: Vec<_> = flat_map
-            .get_source_contents(src_id as u32)
+        let contents: Vec<_> = source
+            .contents_view()
             .unwrap_or_else(|| panic!("no source for {}", filename))
             .lines()
             .collect();
         assert_eq!(&contents, ref_contents);
 
-        let view = flat_map
-            .get_source_view(src_id as u32)
+        let view = source
+            .contents()
             .unwrap_or_else(|| panic!("no source for {}", filename));
         assert_eq!(&view.lines().collect::<Vec<_>>(), ref_contents);
     }
@@ -199,9 +200,10 @@ fn test_flatten_indexed_sourcemap_with_ignore_list() {
     assert_eq!(
         ism.flatten()
             .unwrap()
-            .ignore_list()
-            .copied()
-            .collect::<Vec<u32>>(),
+            .sources()
+            .enumerate()
+            .filter_map(|(idx, source)| source.ignored().then_some(idx))
+            .collect::<Vec<_>>(),
         vec![1]
     );
 }
