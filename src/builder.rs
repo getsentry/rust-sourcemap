@@ -126,21 +126,21 @@ impl SourceMapBuilder {
     }
 
     /// Changes the source name for an already set source.
-    pub fn set_source_name(&mut self, src_id: u32, src: Option<&str>) {
+    pub fn set_source_name(&mut self, src_id: u32, name: Option<&str>) {
         assert!(
             src_id != !0,
             "Cannot set source name for tombstone source id"
         );
-        self.sources[src_id as usize].name = src.map(Arc::from);
+        self.sources[src_id as usize].name = name.map(Arc::from);
     }
 
     /// Changes the source name for an already set source.
-    pub fn set_source_contents(&mut self, src_id: u32, src: Option<&str>) {
+    pub fn set_source_contents(&mut self, src_id: u32, contents: Option<&str>) {
         assert!(
             src_id != !0,
             "Cannot set source contents for tombstone source id"
         );
-        self.sources[src_id as usize].contents = src.map(Arc::from);
+        self.sources[src_id as usize].contents = contents.map(Arc::from);
     }
 
     /// Looks up a source name for an ID.
@@ -193,7 +193,7 @@ impl SourceMapBuilder {
             if let Ok(mut f) = fs::File::open(path) {
                 let mut contents = String::new();
                 if f.read_to_string(&mut contents).is_ok() {
-                    self.set_source_contents(src_id, Some(&contents));
+                    self.sources[src_id as usize].contents = Some(Arc::from(contents));
                 }
             }
         }
