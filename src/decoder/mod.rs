@@ -293,12 +293,12 @@ pub fn decode_regular(rsm: RawSourceMap) -> Result<SourceMap> {
             .ok_or(Error::BadSourceReference(definition.source_id))?;
 
         if definition.scope_id
-            > source
+            >= source
                 .scopes
                 .as_ref()
                 .map_or_default(|scopes| scopes.all_scopes.len() as u32)
         {
-            return Err(Error::BadScopeReference(definition.scope_id))?;
+            return Err(Error::BadScopeReference(definition.scope_id));
         }
 
         Ok(())
@@ -307,7 +307,7 @@ pub fn decode_regular(rsm: RawSourceMap) -> Result<SourceMap> {
     let check_range_call_site = |call_site: &RangeCallSite| -> Result<()> {
         match call_site {
             RangeCallSite::Absolute { source_id, .. } => {
-                if *source_id as usize > sources.len() {
+                if *source_id as usize >= sources.len() {
                     return Err(Error::BadSourceReference(*source_id));
                 }
                 Ok(())
