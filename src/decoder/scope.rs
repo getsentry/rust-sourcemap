@@ -1,8 +1,8 @@
 use fallible_iterator::FallibleIterator;
 
 use crate::types::{
-    CallSiteOffset, GeneratedRanges, OriginalScopes, RangeCallSite, RangeDefinition,
-    RawGeneratedRange, RawOriginalScope, StackFrameType,
+    CallSiteOffset, GeneratedRanges, OriginalScopes, RangeCallSite, RawGeneratedRange,
+    RawOriginalScope, RawRangeDefinition, StackFrameType,
 };
 use crate::vlq;
 use crate::{Error, Result};
@@ -393,7 +393,7 @@ fn decode_range_start(item: &str, state: &mut DecodeRangeState) -> Result<RawGen
             state.scope_idx.add_unsigned(scope_offset.unsigned())
         };
 
-        Some(RangeDefinition {
+        Some(RawRangeDefinition {
             source_id,
             scope_id,
         })
@@ -494,12 +494,12 @@ fn decode_range_relative_call_site(item: &str, state: &DecodeRangeState) -> Resu
 /// (the "current" range) pushed a definition.
 #[derive(Debug, Clone, Default)]
 struct DefinitionStack {
-    stack: Vec<RangeDefinition>,
+    stack: Vec<RawRangeDefinition>,
     current_pushed: bool,
 }
 
 impl DefinitionStack {
-    fn push(&mut self, definition: RangeDefinition) {
+    fn push(&mut self, definition: RawRangeDefinition) {
         self.current_pushed = true;
         self.stack.push(definition);
     }
@@ -512,7 +512,7 @@ impl DefinitionStack {
     /// Returns the `idx`'th element counting from the top
     /// of the stack.
     ///
-    fn get(&self, mut idx: u32) -> Result<RangeDefinition> {
+    fn get(&self, mut idx: u32) -> Result<RawRangeDefinition> {
         // `idx` is always given assuming that the _current_
         // range's definition has not been pushed to the stack.
         // If it has been pushed, we need to increment `idx` to

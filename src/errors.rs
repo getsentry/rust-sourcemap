@@ -31,6 +31,8 @@ pub enum Error {
     BadSegmentSize(u32),
     /// a reference to a non existing source was encountered
     BadSourceReference(u32),
+    /// A reference to a non-existing scope was encountered.
+    BadScopeReference(u32),
     /// a reference to a non existing name was encountered
     BadNameReference(u32),
     /// Indicates that an incompatible sourcemap format was encountered
@@ -121,6 +123,7 @@ impl fmt::Display for Error {
             Error::VlqTruncated => write!(f, "vlq decode encountered a truncated number"),
             Error::BadSegmentSize(size) => write!(f, "got {size} segments, expected 4 or 5"),
             Error::BadSourceReference(id) => write!(f, "bad reference to source #{id}"),
+            Error::BadScopeReference(id) => write!(f, "Bad reference to scope #{id}"),
             Error::BadNameReference(id) => write!(f, "bad reference to name #{id}"),
             Error::IncompatibleSourceMap => write!(f, "encountered incompatible sourcemap format"),
             Error::InvalidDataUrl => write!(f, "the provided data URL is invalid"),

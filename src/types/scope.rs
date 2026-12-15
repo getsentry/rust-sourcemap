@@ -154,7 +154,7 @@ pub(crate) struct OriginalScopes {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct RangeDefinition {
+pub(crate) struct RawRangeDefinition {
     pub(crate) source_id: u32,
     pub(crate) scope_id: u32,
 }
@@ -169,7 +169,7 @@ pub(crate) enum RangeCallSite {
     },
     /// The call site is given in relation to (the start position of) an original scope.
     Relative {
-        scope: RangeDefinition,
+        scope: RawRangeDefinition,
         offset: CallSiteOffset,
     },
 }
@@ -201,7 +201,7 @@ pub(crate) struct RawGeneratedRange {
     pub(crate) start_col: u32,
     pub(crate) end_line: u32,
     pub(crate) end_col: u32,
-    pub(crate) definition: Option<RangeDefinition>,
+    pub(crate) definition: Option<RawRangeDefinition>,
     pub(crate) stack_frame_type: StackFrameType,
     pub(crate) bindings: Option<Arc<str>>,
     pub(crate) sub_range_bindings: Vec<Arc<str>>,
@@ -244,7 +244,7 @@ impl<'a> GeneratedRange<'a> {
                 column,
             } => Some((self.sm.get_source(source_id)?, line, column)),
             RangeCallSite::Relative { scope, offset } => {
-                let (raw_scope, _) = self.sm.get_range_definition(scope)?;
+                let (raw_scope, _) = self.sm.get_range_definition(scope);
 
                 let (line, column) = match offset {
                     CallSiteOffset::Line {
@@ -263,13 +263,10 @@ impl<'a> GeneratedRange<'a> {
     }
 
     /// Returns this range's definition, if it has one.
-    pub fn get_definition(&self) -> Option<OriginalScope<'a>> {
-        let (raw, scopes) = self.sm.get_range_definition(self.raw.definition?)?;
-
-        Some(OriginalScope {
+    pub fn get_definition(&self) -> Option<RangeDefinition<'a>> {
+        Some(RangeDefinition {
             sm: self.sm,
-            scopes,
-            raw,
+            raw: self.raw.definition?,
         })
     }
 
@@ -345,6 +342,38 @@ impl<'a> Iterator for GeneratedRangeIter<'a> {
     }
 }
 
+#[derive(Clone)]
+pub struct RangeDefinition<'a> {
+    sm: &'a SourceMap,
+    raw: RawRangeDefinition,
+}
+
+impl<'a> RangeDefinition<'a> {
+    pub fn source(&self) -> Source<'a> {
+        let raw = &self.sm.sources[self.raw.source_id as usize];
+        Source { sm: self.sm, raw }
+    }
+
+    pub fn scope(&self) -> OriginalScope<'a> {
+        let (raw, scopes) = self.sm.get_range_definition(self.raw);
+
+        OriginalScope {
+            sm: self.sm,
+            scopes,
+            raw,
+        }
+    }
+}
+
+impl fmt::Debug for RangeDefinition<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("RangeDefinition")
+            .field("source", &self.source().name())
+            .field("scope", &self.scope())
+            .finish()
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct GeneratedRanges {
     /// A forest of ranges.
@@ -375,19 +404,17 @@ impl SourceMap {
 
     fn get_range_definition(
         &self,
-        RangeDefinition {
+        RawRangeDefinition {
             source_id,
             scope_id,
-        }: RangeDefinition,
-    ) -> Option<(&RawOriginalScope, &[RawOriginalScope])> {
-        let all_scopes = &self
-            .sources
-            .get(source_id as usize)
-            .as_ref()?
+        }: RawRangeDefinition,
+    ) -> (&RawOriginalScope, &[RawOriginalScope]) {
+        let all_scopes = &self.sources[source_id as usize]
             .scopes
-            .as_ref()?
+            .as_ref()
+            .unwrap()
             .all_scopes;
-        let scope = all_scopes.get(scope_id as usize)?;
-        Some((scope, all_scopes))
+        let scope = &all_scopes[scope_id as usize];
+        (scope, all_scopes)
     }
 }

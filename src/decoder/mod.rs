@@ -11,7 +11,10 @@ use serde_json::Value;
 use crate::errors::{Error, Result};
 use crate::hermes::decode_hermes;
 use crate::jsontypes::RawSourceMap;
-use crate::types::{DecodedMap, RawSource, RawToken, SourceMap, SourceMapIndex, SourceMapSection};
+use crate::types::{
+    DecodedMap, RangeCallSite, RawRangeDefinition, RawSource, RawToken, SourceMap, SourceMapIndex,
+    SourceMapSection,
+};
 use crate::{vlq, SourceView};
 
 mod scope;
@@ -284,10 +287,50 @@ pub fn decode_regular(rsm: RawSourceMap) -> Result<SourceMap> {
         });
     }
 
+    let check_range_definition = |definition: &RawRangeDefinition| -> Result<()> {
+        let source = sources
+            .get(definition.source_id as usize)
+            .ok_or(Error::BadSourceReference(definition.source_id))?;
+
+        if definition.scope_id
+            > source
+                .scopes
+                .as_ref()
+                .map_or_default(|scopes| scopes.all_scopes.len() as u32)
+        {
+            return Err(Error::BadScopeReference(definition.scope_id))?;
+        }
+
+        Ok(())
+    };
+
+    let check_range_call_site = |call_site: &RangeCallSite| -> Result<()> {
+        match call_site {
+            RangeCallSite::Absolute { source_id, .. } => {
+                if *source_id as usize > sources.len() {
+                    return Err(Error::BadSourceReference(*source_id));
+                }
+                Ok(())
+            }
+            RangeCallSite::Relative { scope, .. } => check_range_definition(scope),
+        }
+    };
+
     let ranges = match rsm.ranges {
         Some(ranges) => Some(scope::decode_ranges(&ranges[..])?),
         None => None,
     };
+
+    // Check that all references to sources & scopes in ranges are valid
+    for range in ranges.iter().flat_map(|ranges| ranges.all_ranges.iter()) {
+        if let Some(definition) = &range.definition {
+            check_range_definition(definition)?;
+        }
+
+        if let Some(call_site) = &range.call_site {
+            check_range_call_site(call_site)?;
+        }
+    }
 
     let mut sm = SourceMap::new(file, tokens, names, sources);
     sm.set_source_root(rsm.source_root);
