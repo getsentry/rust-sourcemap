@@ -1,8 +1,8 @@
 use fallible_iterator::FallibleIterator;
 
 use crate::types::{
-    CallSiteOffset, GeneratedRanges, OriginalScopes, RangeCallSite, RangeDefinition,
-    RawGeneratedRange, RawOriginalScope, StackFrameType,
+    CallSiteOffset, GeneratedRanges, OriginalScopes, RangeCallSite, RawGeneratedRange,
+    RawOriginalScope, RawRangeDefinition, RawSource, StackFrameType,
 };
 use crate::vlq;
 use crate::{Error, Result};
@@ -225,7 +225,10 @@ pub fn decode_scopes(items: &str) -> Result<OriginalScopes> {
 /// of ranges in the generated code.
 ///
 /// The format is similar to that for scopes (see `decode_scopes`).
-pub fn decode_ranges(items_list: &[String]) -> Result<GeneratedRanges> {
+///
+/// The `sources` parameter is used to validate that source and scope
+/// references in the decoded ranges are valid.
+pub fn decode_ranges(items_list: &[String], sources: &[RawSource]) -> Result<GeneratedRanges> {
     if items_list.is_empty() {
         return Ok(Default::default());
     }
@@ -240,7 +243,7 @@ pub fn decode_ranges(items_list: &[String]) -> Result<GeneratedRanges> {
         for item in items.split(',') {
             match item.split_at_checked(1) {
                 Some(("E", start)) => {
-                    let mut current = decode_range_start(start, &mut state)?;
+                    let mut current = decode_range_start(start, &mut state, sources)?;
                     // The index of the current range in the output list.
                     let current_idx = out.all_ranges.len();
 
@@ -350,7 +353,14 @@ pub fn decode_ranges(items_list: &[String]) -> Result<GeneratedRanges> {
 ///
 /// This function returns a `RawGeneratedRange` in which the start line/column,
 /// stack frame type, and definition are correctly filled in.
-fn decode_range_start(item: &str, state: &mut DecodeRangeState) -> Result<RawGeneratedRange> {
+///
+/// The `sources` parameter is used to validate that source and scope
+/// references in the range's definition are valid.
+fn decode_range_start(
+    item: &str,
+    state: &mut DecodeRangeState,
+    sources: &[RawSource],
+) -> Result<RawGeneratedRange> {
     const LINE_FLAG: u32 = 0x1;
     const DEFINITION_FLAG: u32 = 0x2;
     const FUNCTION_FLAG: u32 = 0x4;
@@ -393,7 +403,19 @@ fn decode_range_start(item: &str, state: &mut DecodeRangeState) -> Result<RawGen
             state.scope_idx.add_unsigned(scope_offset.unsigned())
         };
 
-        Some(RangeDefinition {
+        let source = sources
+            .get(source_id as usize)
+            .ok_or(Error::BadSourceReference(source_id))?;
+        if scope_id
+            >= source
+                .scopes
+                .as_ref()
+                .map_or_default(|scopes| scopes.all_scopes.len() as u32)
+        {
+            return Err(Error::BadScopeReference(scope_id));
+        }
+
+        Some(RawRangeDefinition {
             source_id,
             scope_id,
         })
@@ -494,12 +516,12 @@ fn decode_range_relative_call_site(item: &str, state: &DecodeRangeState) -> Resu
 /// (the "current" range) pushed a definition.
 #[derive(Debug, Clone, Default)]
 struct DefinitionStack {
-    stack: Vec<RangeDefinition>,
+    stack: Vec<RawRangeDefinition>,
     current_pushed: bool,
 }
 
 impl DefinitionStack {
-    fn push(&mut self, definition: RangeDefinition) {
+    fn push(&mut self, definition: RawRangeDefinition) {
         self.current_pushed = true;
         self.stack.push(definition);
     }
@@ -512,7 +534,7 @@ impl DefinitionStack {
     /// Returns the `idx`'th element counting from the top
     /// of the stack.
     ///
-    fn get(&self, mut idx: u32) -> Result<RangeDefinition> {
+    fn get(&self, mut idx: u32) -> Result<RawRangeDefinition> {
         // `idx` is always given assuming that the _current_
         // range's definition has not been pushed to the stack.
         // If it has been pushed, we need to increment `idx` to

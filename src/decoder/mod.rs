@@ -285,7 +285,7 @@ pub fn decode_regular(rsm: RawSourceMap) -> Result<SourceMap> {
     }
 
     let ranges = match rsm.ranges {
-        Some(ranges) => Some(scope::decode_ranges(&ranges[..])?),
+        Some(ranges) => Some(scope::decode_ranges(&ranges[..], &sources)?),
         None => None,
     };
 

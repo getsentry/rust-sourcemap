@@ -27,15 +27,20 @@ expression: ranges
                 end_col: 431,
                 stack_frame_type: None,
                 definition: Some(
-                    OriginalScope {
-                        start_line: 5,
-                        start_col: 11,
-                        end_line: 5,
-                        end_col: 11,
-                        name: None,
-                        kind: None,
-                        is_stack_frame: true,
-                        children: [],
+                    RangeDefinition {
+                        source: Some(
+                            "app.c",
+                        ),
+                        scope: OriginalScope {
+                            start_line: 5,
+                            start_col: 11,
+                            end_line: 5,
+                            end_col: 11,
+                            name: None,
+                            kind: None,
+                            is_stack_frame: true,
+                            children: [],
+                        },
                     },
                 ),
                 call_site_source: Some(
@@ -52,15 +57,20 @@ expression: ranges
                 end_col: 439,
                 stack_frame_type: None,
                 definition: Some(
-                    OriginalScope {
-                        start_line: 5,
-                        start_col: 11,
-                        end_line: 5,
-                        end_col: 11,
-                        name: None,
-                        kind: None,
-                        is_stack_frame: true,
-                        children: [],
+                    RangeDefinition {
+                        source: Some(
+                            "app.c",
+                        ),
+                        scope: OriginalScope {
+                            start_line: 5,
+                            start_col: 11,
+                            end_line: 5,
+                            end_col: 11,
+                            name: None,
+                            kind: None,
+                            is_stack_frame: true,
+                            children: [],
+                        },
                     },
                 ),
                 call_site_source: Some(
@@ -87,15 +97,20 @@ expression: ranges
                 end_col: 488,
                 stack_frame_type: None,
                 definition: Some(
-                    OriginalScope {
-                        start_line: 16,
-                        start_col: 0,
-                        end_line: 16,
-                        end_col: 0,
-                        name: None,
-                        kind: None,
-                        is_stack_frame: true,
-                        children: [],
+                    RangeDefinition {
+                        source: Some(
+                            "/emsdk/emscripten/system/lib/libc/musl/src/stdio/printf.c",
+                        ),
+                        scope: OriginalScope {
+                            start_line: 16,
+                            start_col: 0,
+                            end_line: 16,
+                            end_col: 0,
+                            name: None,
+                            kind: None,
+                            is_stack_frame: true,
+                            children: [],
+                        },
                     },
                 ),
                 call_site_source: Some(
@@ -112,15 +127,20 @@ expression: ranges
                 end_col: 780,
                 stack_frame_type: None,
                 definition: Some(
-                    OriginalScope {
-                        start_line: 16,
-                        start_col: 0,
-                        end_line: 16,
-                        end_col: 0,
-                        name: None,
-                        kind: None,
-                        is_stack_frame: true,
-                        children: [],
+                    RangeDefinition {
+                        source: Some(
+                            "/emsdk/emscripten/system/lib/libc/musl/src/stdio/printf.c",
+                        ),
+                        scope: OriginalScope {
+                            start_line: 16,
+                            start_col: 0,
+                            end_line: 16,
+                            end_col: 0,
+                            name: None,
+                            kind: None,
+                            is_stack_frame: true,
+                            children: [],
+                        },
                     },
                 ),
                 call_site_source: Some(
@@ -136,15 +156,20 @@ expression: ranges
                         end_col: 505,
                         stack_frame_type: None,
                         definition: Some(
-                            OriginalScope {
-                                start_line: 198,
-                                start_col: 1,
-                                end_line: 198,
-                                end_col: 1,
-                                name: None,
-                                kind: None,
-                                is_stack_frame: true,
-                                children: [],
+                            RangeDefinition {
+                                source: Some(
+                                    "/emsdk/emscripten/system/lib/libc/musl/src/stdio/vfprintf.c",
+                                ),
+                                scope: OriginalScope {
+                                    start_line: 198,
+                                    start_col: 1,
+                                    end_line: 198,
+                                    end_col: 1,
+                                    name: None,
+                                    kind: None,
+                                    is_stack_frame: true,
+                                    children: [],
+                                },
                             },
                         ),
                         call_site_source: Some(
@@ -160,15 +185,20 @@ expression: ranges
                                 end_col: 505,
                                 stack_frame_type: None,
                                 definition: Some(
-                                    OriginalScope {
-                                        start_line: 198,
-                                        start_col: 1,
-                                        end_line: 198,
-                                        end_col: 1,
-                                        name: None,
-                                        kind: None,
-                                        is_stack_frame: true,
-                                        children: [],
+                                    RangeDefinition {
+                                        source: Some(
+                                            "/emsdk/emscripten/system/lib/libc/musl/src/stdio/vfprintf.c",
+                                        ),
+                                        scope: OriginalScope {
+                                            start_line: 198,
+                                            start_col: 1,
+                                            end_line: 198,
+                                            end_col: 1,
+                                            name: None,
+                                            kind: None,
+                                            is_stack_frame: true,
+                                            children: [],
+                                        },
                                     },
                                 ),
                                 call_site_source: Some(
@@ -187,15 +217,20 @@ expression: ranges
                         end_col: 773,
                         stack_frame_type: None,
                         definition: Some(
-                            OriginalScope {
-                                start_line: 198,
-                                start_col: 1,
-                                end_line: 198,
-                                end_col: 1,
-                                name: None,
-                                kind: None,
-                                is_stack_frame: true,
-                                children: [],
+                            RangeDefinition {
+                                source: Some(
+                                    "/emsdk/emscripten/system/lib/libc/musl/src/stdio/vfprintf.c",
+                                ),
+                                scope: OriginalScope {
+                                    start_line: 198,
+                                    start_col: 1,
+                                    end_line: 198,
+                                    end_col: 1,
+                                    name: None,
+                                    kind: None,
+                                    is_stack_frame: true,
+                                    children: [],
+                                },
                             },
                         ),
                         call_site_source: Some(
@@ -211,15 +246,20 @@ expression: ranges
                                 end_col: 773,
                                 stack_frame_type: None,
                                 definition: Some(
-                                    OriginalScope {
-                                        start_line: 198,
-                                        start_col: 1,
-                                        end_line: 198,
-                                        end_col: 1,
-                                        name: None,
-                                        kind: None,
-                                        is_stack_frame: true,
-                                        children: [],
+                                    RangeDefinition {
+                                        source: Some(
+                                            "/emsdk/emscripten/system/lib/libc/musl/src/stdio/vfprintf.c",
+                                        ),
+                                        scope: OriginalScope {
+                                            start_line: 198,
+                                            start_col: 1,
+                                            end_line: 198,
+                                            end_col: 1,
+                                            name: None,
+                                            kind: None,
+                                            is_stack_frame: true,
+                                            children: [],
+                                        },
                                     },
                                 ),
                                 call_site_source: Some(
@@ -286,15 +326,20 @@ expression: ranges
                 end_col: 2637,
                 stack_frame_type: None,
                 definition: Some(
-                    OriginalScope {
-                        start_line: 198,
-                        start_col: 1,
-                        end_line: 198,
-                        end_col: 1,
-                        name: None,
-                        kind: None,
-                        is_stack_frame: true,
-                        children: [],
+                    RangeDefinition {
+                        source: Some(
+                            "/emsdk/emscripten/system/lib/libc/musl/src/stdio/vfprintf.c",
+                        ),
+                        scope: OriginalScope {
+                            start_line: 198,
+                            start_col: 1,
+                            end_line: 198,
+                            end_col: 1,
+                            name: None,
+                            kind: None,
+                            is_stack_frame: true,
+                            children: [],
+                        },
                     },
                 ),
                 call_site_source: Some(
@@ -311,15 +356,20 @@ expression: ranges
                 end_col: 2725,
                 stack_frame_type: None,
                 definition: Some(
-                    OriginalScope {
-                        start_line: 198,
-                        start_col: 1,
-                        end_line: 198,
-                        end_col: 1,
-                        name: None,
-                        kind: None,
-                        is_stack_frame: true,
-                        children: [],
+                    RangeDefinition {
+                        source: Some(
+                            "/emsdk/emscripten/system/lib/libc/musl/src/stdio/vfprintf.c",
+                        ),
+                        scope: OriginalScope {
+                            start_line: 198,
+                            start_col: 1,
+                            end_line: 198,
+                            end_col: 1,
+                            name: None,
+                            kind: None,
+                            is_stack_frame: true,
+                            children: [],
+                        },
                     },
                 ),
                 call_site_source: Some(
@@ -336,15 +386,20 @@ expression: ranges
                 end_col: 2960,
                 stack_frame_type: None,
                 definition: Some(
-                    OriginalScope {
-                        start_line: 198,
-                        start_col: 1,
-                        end_line: 198,
-                        end_col: 1,
-                        name: None,
-                        kind: None,
-                        is_stack_frame: true,
-                        children: [],
+                    RangeDefinition {
+                        source: Some(
+                            "/emsdk/emscripten/system/lib/libc/musl/src/stdio/vfprintf.c",
+                        ),
+                        scope: OriginalScope {
+                            start_line: 198,
+                            start_col: 1,
+                            end_line: 198,
+                            end_col: 1,
+                            name: None,
+                            kind: None,
+                            is_stack_frame: true,
+                            children: [],
+                        },
                     },
                 ),
                 call_site_source: Some(
@@ -361,15 +416,20 @@ expression: ranges
                 end_col: 3047,
                 stack_frame_type: None,
                 definition: Some(
-                    OriginalScope {
-                        start_line: 4,
-                        start_col: 17,
-                        end_line: 4,
-                        end_col: 17,
-                        name: None,
-                        kind: None,
-                        is_stack_frame: true,
-                        children: [],
+                    RangeDefinition {
+                        source: Some(
+                            "/emsdk/emscripten/system/lib/libc/musl/src/string/strnlen.c",
+                        ),
+                        scope: OriginalScope {
+                            start_line: 4,
+                            start_col: 17,
+                            end_line: 4,
+                            end_col: 17,
+                            name: None,
+                            kind: None,
+                            is_stack_frame: true,
+                            children: [],
+                        },
                     },
                 ),
                 call_site_source: Some(
@@ -386,15 +446,20 @@ expression: ranges
                 end_col: 3080,
                 stack_frame_type: None,
                 definition: Some(
-                    OriginalScope {
-                        start_line: 4,
-                        start_col: 17,
-                        end_line: 4,
-                        end_col: 17,
-                        name: None,
-                        kind: None,
-                        is_stack_frame: true,
-                        children: [],
+                    RangeDefinition {
+                        source: Some(
+                            "/emsdk/emscripten/system/lib/libc/musl/src/string/strnlen.c",
+                        ),
+                        scope: OriginalScope {
+                            start_line: 4,
+                            start_col: 17,
+                            end_line: 4,
+                            end_col: 17,
+                            name: None,
+                            kind: None,
+                            is_stack_frame: true,
+                            children: [],
+                        },
                     },
                 ),
                 call_site_source: Some(
@@ -410,15 +475,20 @@ expression: ranges
                         end_col: 3080,
                         stack_frame_type: None,
                         definition: Some(
-                            OriginalScope {
-                                start_line: 11,
-                                start_col: 0,
-                                end_line: 11,
-                                end_col: 0,
-                                name: None,
-                                kind: None,
-                                is_stack_frame: true,
-                                children: [],
+                            RangeDefinition {
+                                source: Some(
+                                    "/emsdk/emscripten/system/lib/libc/musl/src/string/memchr.c",
+                                ),
+                                scope: OriginalScope {
+                                    start_line: 11,
+                                    start_col: 0,
+                                    end_line: 11,
+                                    end_col: 0,
+                                    name: None,
+                                    kind: None,
+                                    is_stack_frame: true,
+                                    children: [],
+                                },
                             },
                         ),
                         call_site_source: Some(
@@ -437,15 +507,20 @@ expression: ranges
                 end_col: 3276,
                 stack_frame_type: None,
                 definition: Some(
-                    OriginalScope {
-                        start_line: 4,
-                        start_col: 17,
-                        end_line: 4,
-                        end_col: 17,
-                        name: None,
-                        kind: None,
-                        is_stack_frame: true,
-                        children: [],
+                    RangeDefinition {
+                        source: Some(
+                            "/emsdk/emscripten/system/lib/libc/musl/src/string/strnlen.c",
+                        ),
+                        scope: OriginalScope {
+                            start_line: 4,
+                            start_col: 17,
+                            end_line: 4,
+                            end_col: 17,
+                            name: None,
+                            kind: None,
+                            is_stack_frame: true,
+                            children: [],
+                        },
                     },
                 ),
                 call_site_source: Some(
@@ -461,15 +536,20 @@ expression: ranges
                         end_col: 3266,
                         stack_frame_type: None,
                         definition: Some(
-                            OriginalScope {
-                                start_line: 11,
-                                start_col: 0,
-                                end_line: 11,
-                                end_col: 0,
-                                name: None,
-                                kind: None,
-                                is_stack_frame: true,
-                                children: [],
+                            RangeDefinition {
+                                source: Some(
+                                    "/emsdk/emscripten/system/lib/libc/musl/src/string/memchr.c",
+                                ),
+                                scope: OriginalScope {
+                                    start_line: 11,
+                                    start_col: 0,
+                                    end_line: 11,
+                                    end_col: 0,
+                                    name: None,
+                                    kind: None,
+                                    is_stack_frame: true,
+                                    children: [],
+                                },
                             },
                         ),
                         call_site_source: Some(
@@ -498,15 +578,20 @@ expression: ranges
                 end_col: 4008,
                 stack_frame_type: None,
                 definition: Some(
-                    OriginalScope {
-                        start_line: 7,
-                        start_col: 9,
-                        end_line: 7,
-                        end_col: 9,
-                        name: None,
-                        kind: None,
-                        is_stack_frame: true,
-                        children: [],
+                    RangeDefinition {
+                        source: Some(
+                            "/emsdk/emscripten/system/lib/libc/musl/src/stdio/fwrite.c",
+                        ),
+                        scope: OriginalScope {
+                            start_line: 7,
+                            start_col: 9,
+                            end_line: 7,
+                            end_col: 9,
+                            name: None,
+                            kind: None,
+                            is_stack_frame: true,
+                            children: [],
+                        },
                     },
                 ),
                 call_site_source: Some(
@@ -523,15 +608,20 @@ expression: ranges
                 end_col: 4158,
                 stack_frame_type: None,
                 definition: Some(
-                    OriginalScope {
-                        start_line: 7,
-                        start_col: 9,
-                        end_line: 7,
-                        end_col: 9,
-                        name: None,
-                        kind: None,
-                        is_stack_frame: true,
-                        children: [],
+                    RangeDefinition {
+                        source: Some(
+                            "/emsdk/emscripten/system/lib/libc/musl/src/stdio/fwrite.c",
+                        ),
+                        scope: OriginalScope {
+                            start_line: 7,
+                            start_col: 9,
+                            end_line: 7,
+                            end_col: 9,
+                            name: None,
+                            kind: None,
+                            is_stack_frame: true,
+                            children: [],
+                        },
                     },
                 ),
                 call_site_source: Some(
@@ -547,15 +637,20 @@ expression: ranges
                         end_col: 4132,
                         stack_frame_type: None,
                         definition: Some(
-                            OriginalScope {
-                                start_line: 24,
-                                start_col: 6,
-                                end_line: 24,
-                                end_col: 6,
-                                name: None,
-                                kind: None,
-                                is_stack_frame: true,
-                                children: [],
+                            RangeDefinition {
+                                source: Some(
+                                    "/emsdk/emscripten/system/lib/libc/emscripten_memcpy.c",
+                                ),
+                                scope: OriginalScope {
+                                    start_line: 24,
+                                    start_col: 6,
+                                    end_line: 24,
+                                    end_col: 6,
+                                    name: None,
+                                    kind: None,
+                                    is_stack_frame: true,
+                                    children: [],
+                                },
                             },
                         ),
                         call_site_source: Some(
@@ -572,15 +667,20 @@ expression: ranges
                         end_col: 4143,
                         stack_frame_type: None,
                         definition: Some(
-                            OriginalScope {
-                                start_line: 24,
-                                start_col: 6,
-                                end_line: 24,
-                                end_col: 6,
-                                name: None,
-                                kind: None,
-                                is_stack_frame: true,
-                                children: [],
+                            RangeDefinition {
+                                source: Some(
+                                    "/emsdk/emscripten/system/lib/libc/emscripten_memcpy.c",
+                                ),
+                                scope: OriginalScope {
+                                    start_line: 24,
+                                    start_col: 6,
+                                    end_line: 24,
+                                    end_col: 6,
+                                    name: None,
+                                    kind: None,
+                                    is_stack_frame: true,
+                                    children: [],
+                                },
                             },
                         ),
                         call_site_source: Some(
@@ -627,15 +727,20 @@ expression: ranges
                 end_col: 4890,
                 stack_frame_type: None,
                 definition: Some(
-                    OriginalScope {
-                        start_line: 28,
-                        start_col: 6,
-                        end_line: 28,
-                        end_col: 6,
-                        name: None,
-                        kind: None,
-                        is_stack_frame: true,
-                        children: [],
+                    RangeDefinition {
+                        source: Some(
+                            "/emsdk/emscripten/system/lib/libc/emscripten_memset.c",
+                        ),
+                        scope: OriginalScope {
+                            start_line: 28,
+                            start_col: 6,
+                            end_line: 28,
+                            end_col: 6,
+                            name: None,
+                            kind: None,
+                            is_stack_frame: true,
+                            children: [],
+                        },
                     },
                 ),
                 call_site_source: Some(
@@ -652,15 +757,20 @@ expression: ranges
                 end_col: 4900,
                 stack_frame_type: None,
                 definition: Some(
-                    OriginalScope {
-                        start_line: 28,
-                        start_col: 6,
-                        end_line: 28,
-                        end_col: 6,
-                        name: None,
-                        kind: None,
-                        is_stack_frame: true,
-                        children: [],
+                    RangeDefinition {
+                        source: Some(
+                            "/emsdk/emscripten/system/lib/libc/emscripten_memset.c",
+                        ),
+                        scope: OriginalScope {
+                            start_line: 28,
+                            start_col: 6,
+                            end_line: 28,
+                            end_col: 6,
+                            name: None,
+                            kind: None,
+                            is_stack_frame: true,
+                            children: [],
+                        },
                     },
                 ),
                 call_site_source: Some(
@@ -696,15 +806,20 @@ expression: ranges
                 end_col: 4988,
                 stack_frame_type: None,
                 definition: Some(
-                    OriginalScope {
-                        start_line: 7,
-                        start_col: 5,
-                        end_line: 7,
-                        end_col: 5,
-                        name: None,
-                        kind: None,
-                        is_stack_frame: true,
-                        children: [],
+                    RangeDefinition {
+                        source: Some(
+                            "/emsdk/emscripten/system/lib/libc/musl/src/multibyte/wcrtomb.c",
+                        ),
+                        scope: OriginalScope {
+                            start_line: 7,
+                            start_col: 5,
+                            end_line: 7,
+                            end_col: 5,
+                            name: None,
+                            kind: None,
+                            is_stack_frame: true,
+                            children: [],
+                        },
                     },
                 ),
                 call_site_source: Some(
@@ -721,15 +836,20 @@ expression: ranges
                 end_col: 5250,
                 stack_frame_type: None,
                 definition: Some(
-                    OriginalScope {
-                        start_line: 7,
-                        start_col: 5,
-                        end_line: 7,
-                        end_col: 5,
-                        name: None,
-                        kind: None,
-                        is_stack_frame: true,
-                        children: [],
+                    RangeDefinition {
+                        source: Some(
+                            "/emsdk/emscripten/system/lib/libc/musl/src/multibyte/wcrtomb.c",
+                        ),
+                        scope: OriginalScope {
+                            start_line: 7,
+                            start_col: 5,
+                            end_line: 7,
+                            end_col: 5,
+                            name: None,
+                            kind: None,
+                            is_stack_frame: true,
+                            children: [],
+                        },
                     },
                 ),
                 call_site_source: Some(
